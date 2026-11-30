@@ -16,6 +16,8 @@ import {
 } from 'lucide-react';
 import { QuestionItem, ViewMode, MasteryStatus } from '../types';
 import { ImageCanvas } from './ImageCanvas';
+import { McqMarkSchemeCard } from './McqMarkSchemeCard';
+import { getMcqAnswerKey, formatSessionLabel } from '../utils/mcqKey';
 import { getStatusConfig, getCambridgeMetadata, formatQuestionNumber } from './QuestionList';
 import { getQuestionType, getQuestionSubject } from '../utils/questionClassification';
 import { resolveQuestionImageUrl, resolveMarkSchemeImageUrl } from '../utils/imageUrl';
@@ -143,6 +145,8 @@ export const SplitViewer: React.FC<SplitViewerProps> = ({
 
   const isMcq = Boolean(question && !isMath && (qType === 'mcq' || !!mcqAnswer));
   const normalizedKey = mcqAnswer ? String(mcqAnswer).trim().toUpperCase() : '';
+  const validMcqKey = getMcqAnswerKey(question);
+  const showNativeMcqKey = isMcq && validMcqKey !== null;
 
   const meta = useMemo(() => {
     return question ? getCambridgeMetadata(question) : null;
@@ -582,6 +586,20 @@ export const SplitViewer: React.FC<SplitViewerProps> = ({
             mobileTab === 'ms' ? 'flex' : 'hidden'
           } ${viewMode === 'question-only' ? 'md:hidden' : 'md:flex'}`}
         >
+          {showNativeMcqKey && validMcqKey ? (
+            <McqMarkSchemeCard
+              officialKey={validMcqKey}
+              selectedOption={selectedMcqOption}
+              wrongAttempts={mcqAttempts}
+              subjectTheme={subjectTheme}
+              paperLabel={meta?.paperLabel}
+              sessionLabel={formatSessionLabel(meta?.series, meta?.year)}
+              questionNumber={displayQNum}
+              topic={question.unit || question.topic}
+              subtopic={question.subtopic}
+              marks={question.marks ?? question.total_marks ?? 1}
+            />
+          ) : (
           <ImageCanvas
             src={markSchemePath}
             title="Mark Scheme"
@@ -600,6 +618,7 @@ export const SplitViewer: React.FC<SplitViewerProps> = ({
             questionId={`${question.id}-ms`}
             paperCitation={meta?.paperLabel ? `${meta.paperLabel} · ${meta.seriesTag} · Q${displayQNum}` : undefined}
           />
+          )}
         </div>
       </div>
 

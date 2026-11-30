@@ -45,8 +45,11 @@ import { PaperMultiSelect } from './PaperMultiSelect';
 import { SubtopicMultiSelect } from './SubtopicMultiSelect';
 import { SubtopicGroup, buildStaticSubtopicHierarchy } from '../constants/taxonomy';
 import { getQuestionType, getQuestionSubject } from '../utils/questionClassification';
-import { sortQuestionsLatestFirst } from './QuestionList';
+import { sortQuestionsLatestFirst, getCambridgeMetadata, formatQuestionNumber } from './QuestionList';
 import { ImageCanvas } from './ImageCanvas';
+import { McqMarkSchemeCard } from './McqMarkSchemeCard';
+import { getCanonicalSubjectTheme } from '../utils/subjectTheme';
+import { getMcqAnswerKey, hasRenderableMcqKey, formatSessionLabel } from '../utils/mcqKey';
 import { resolveQuestionImageUrl, resolveMarkSchemeImageUrl } from '../utils/imageUrl';
 import { useProgress } from '../context/ProgressContext';
 import {
@@ -659,6 +662,16 @@ export const TestMakerPage: React.FC<TestMakerPageProps> = ({
     if (!previewQuestionId) return null;
     return questions.find((q) => q.id === previewQuestionId) || null;
   }, [questions, previewQuestionId]);
+
+  const previewMcqKey = useMemo(
+    () => (hasRenderableMcqKey(activePreviewQuestion) ? getMcqAnswerKey(activePreviewQuestion) : null),
+    [activePreviewQuestion]
+  );
+
+  const previewMeta = useMemo(
+    () => (activePreviewQuestion ? getCambridgeMetadata(activePreviewQuestion) : null),
+    [activePreviewQuestion]
+  );
 
   // Current question index in filteredPool for keyboard navigation
   const currentFilteredIndex = useMemo(() => {
@@ -1902,21 +1915,35 @@ export const TestMakerPage: React.FC<TestMakerPageProps> = ({
                       : 'flex-1 h-full overflow-hidden'
                   }`}
                 >
-                  <ImageCanvas
-                    src={resolveMarkSchemeImageUrl(activePreviewQuestion)}
-                    title={`Mark Scheme: Q${
-                      activePreviewQuestion.question_number ??
-                      activePreviewQuestion.questionNumber ??
-                      '1'
-                    }`}
-                    badgeText="Answers"
-                    badgeColor="emerald"
-                    activeSubject={activeSubject}
-                    placeholderTitle="Mark Scheme Image"
-                    placeholderMessage="Official mark scheme slice not indexed for this item."
-                    enableAnnotation={true}
-                    questionId={`${activePreviewQuestion.id}-ms`}
-                  />
+                  {previewMcqKey ? (
+                    <McqMarkSchemeCard
+                      officialKey={previewMcqKey}
+                      showAttemptStatus={false}
+                      subjectTheme={getCanonicalSubjectTheme(getQuestionSubject(activePreviewQuestion))}
+                      paperLabel={previewMeta?.paperLabel}
+                      sessionLabel={formatSessionLabel(previewMeta?.series, previewMeta?.year)}
+                      questionNumber={formatQuestionNumber(activePreviewQuestion)}
+                      topic={activePreviewQuestion.unit || activePreviewQuestion.topic}
+                      subtopic={activePreviewQuestion.subtopic}
+                      marks={activePreviewQuestion.marks ?? activePreviewQuestion.total_marks ?? 1}
+                    />
+                  ) : (
+                    <ImageCanvas
+                      src={resolveMarkSchemeImageUrl(activePreviewQuestion)}
+                      title={`Mark Scheme: Q${
+                        activePreviewQuestion.question_number ??
+                        activePreviewQuestion.questionNumber ??
+                        '1'
+                      }`}
+                      badgeText="Answers"
+                      badgeColor="emerald"
+                      activeSubject={activeSubject}
+                      placeholderTitle="Mark Scheme Image"
+                      placeholderMessage="Official mark scheme slice not indexed for this item."
+                      enableAnnotation={true}
+                      questionId={`${activePreviewQuestion.id}-ms`}
+                    />
+                  )}
                 </div>
               )}
             </>

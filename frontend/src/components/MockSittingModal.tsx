@@ -17,6 +17,9 @@ import {
 } from 'lucide-react';
 import { QuestionItem, Subject, SubjectCode, subjectCodeToSlug, subjectSlugToCode } from '../types';
 import { ImageCanvas } from './ImageCanvas';
+import { McqMarkSchemeCard } from './McqMarkSchemeCard';
+import { getCambridgeMetadata, formatQuestionNumber } from './QuestionList';
+import { getMcqAnswerKey, hasRenderableMcqKey, formatSessionLabel } from '../utils/mcqKey';
 import { resolveQuestionImageUrl, resolveMarkSchemeImageUrl } from '../utils/imageUrl';
 import { useProgress } from '../context/ProgressContext';
 import { getCanonicalSubjectTheme } from '../utils/subjectTheme';
@@ -118,6 +121,8 @@ export const MockSittingModal: React.FC<MockSittingModalProps> = ({
   if (!isOpen || questions.length === 0) return null;
 
   const activeQuestion = questions[currentIndex];
+  const activeMcqKey = hasRenderableMcqKey(activeQuestion) ? getMcqAnswerKey(activeQuestion) : null;
+  const activeMeta = getCambridgeMetadata(activeQuestion);
   const qNumDisplay =
     (activeQuestion as any)?.question_number ??
     activeQuestion.questionNumber ??
@@ -513,16 +518,32 @@ export const MockSittingModal: React.FC<MockSittingModalProps> = ({
               </div>
             </div>
 
-            <div className="flex-1 overflow-hidden relative">
-              <ImageCanvas
-                src={resolveMarkSchemeImageUrl(activeQuestion)}
-                title={`Mark Scheme: Q${qNumDisplay}`}
-                badgeText="Answers"
-                badgeColor="emerald"
-                activeSubject={subjectSlug}
-                placeholderTitle="Mark Scheme Image"
-                placeholderMessage="Official mark scheme slice not indexed for this question."
-              />
+            <div className="flex-1 overflow-hidden relative flex flex-col">
+              {activeMcqKey ? (
+                <McqMarkSchemeCard
+                  officialKey={activeMcqKey}
+                  selectedOption={localAnswers[activeQuestion.id] || null}
+                  showHeader={false}
+                  showKeyboardHints={false}
+                  subjectTheme={subjectTheme}
+                  paperLabel={activeMeta?.paperLabel}
+                  sessionLabel={formatSessionLabel(activeMeta?.series, activeMeta?.year)}
+                  questionNumber={formatQuestionNumber(activeQuestion)}
+                  topic={activeQuestion.unit || activeQuestion.topic}
+                  subtopic={activeQuestion.subtopic}
+                  marks={activeQuestion.marks ?? activeQuestion.total_marks ?? 1}
+                />
+              ) : (
+                <ImageCanvas
+                  src={resolveMarkSchemeImageUrl(activeQuestion)}
+                  title={`Mark Scheme: Q${qNumDisplay}`}
+                  badgeText="Answers"
+                  badgeColor="emerald"
+                  activeSubject={subjectSlug}
+                  placeholderTitle="Mark Scheme Image"
+                  placeholderMessage="Official mark scheme slice not indexed for this question."
+                />
+              )}
             </div>
           </div>
         )}

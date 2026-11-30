@@ -3,6 +3,7 @@ import { QuestionItem } from '../types';
 import { getFullImageUrl, getLocalImageUrl, resolveQuestionImageUrl, resolveMarkSchemeImageUrl } from './imageUrl';
 import { calculateExamDurationMinutes, formatDuration } from './examDuration';
 import { getQuestionSubject } from './questionClassification';
+import { getMcqAnswerKey, hasRenderableMcqKey, McqLetter } from './mcqKey';
 
 export interface PDFExportOptions {
   title: string;
@@ -1113,6 +1114,109 @@ export async function generateQuestionPaperPDF({
 }
 
 /**
+ * Draws a compact multiple-choice answer-key grid (vector text, 5 columns, column-major,
+ * numbered by test position). Returns the new cursorY.
+ */
+function drawMcqAnswerKeyGrid(
+  doc: jsPDF,
+  entries: { q: QuestionItem; n: number; key: McqLetter | null }[],
+  o: {
+    cursorY: number;
+    marginX: number;
+    marginTop: number;
+    printableWidth: number;
+    pageHeight: number;
+    marginBottom: number;
+    includeSourceTags: boolean;
+  }
+): number {
+  const cols = 5;
+  const cellW = o.printableWidth / cols;
+  const cellH = o.includeSourceTags ? 14 : 11;
+  const totalMarks = entries.reduce((s, e) => s + (e.q.marks || 1), 0);
+  let y = o.cursorY;
+
+  const drawTitle = (continued: boolean) => {
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(10.5);
+    doc.setTextColor(0, 0, 0);
+    doc.text(`Multiple Choice Answer Key${continued ? ' (continued)' : ''}`, o.marginX, y + 4);
+    const summary = `${entries.length} ${entries.length === 1 ? 'question' : 'questions'} · ${totalMarks} ${totalMarks === 1 ? 'mark' : 'marks'}`;
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(8.5);
+    doc.setTextColor(90, 90, 90);
+    doc.text(summary, o.marginX + o.printableWidth - doc.getTextWidth(summary), y + 4);
+    doc.setDrawColor(200, 200, 200);
+    doc.setLineWidth(0.25);
+    doc.line(o.marginX, y + 6, o.marginX + o.printableWidth, y + 6);
+    y += 8;
+  };
+
+  let pos = 0;
+  let first = true;
+  while (pos < entries.length) {
+    // Need room for title + at least one row
+    if (!first || y + 8 + cellH > o.pageHeight - o.marginBottom) {
+      if (y + 8 + cellH > o.pageHeight - o.marginBottom) {
+        doc.addPage();
+        y = o.marginTop;
+      }
+    }
+    drawTitle(!first);
+    first = false;
+
+    const availRows = Math.max(1, Math.floor((o.pageHeight - o.marginBottom - y) / cellH));
+    const block = entries.slice(pos, pos + availRows * cols);
+    const rows = Math.min(availRows, Math.ceil(block.length / cols));
+
+    block.forEach((e, k) => {
+      const col = Math.floor(k / rows);
+      const row = k % rows;
+      const x = o.marginX + col * cellW;
+      const cy = y + row * cellH;
+
+      if (row % 2 === 1) {
+        doc.setFillColor(248, 248, 248);
+        doc.rect(x, cy, cellW, cellH, 'F');
+      }
+      doc.setDrawColor(190, 190, 190);
+      doc.setLineWidth(0.2);
+      doc.rect(x, cy, cellW, cellH);
+
+      const midY = o.includeSourceTags ? cy + 6.5 : cy + cellH / 2 + 1.2;
+      doc.setFont('helvetica', 'normal');
+      doc.setFontSize(8);
+      doc.setTextColor(80, 80, 80);
+      doc.text(`Q${e.n}`, x + 2.5, midY);
+
+      const boxS = 7;
+      const bx = x + cellW - boxS - 2.5;
+      const by = midY - 5.2;
+      doc.setDrawColor(0, 0, 0);
+      doc.setLineWidth(0.3);
+      doc.roundedRect(bx, by, boxS, boxS, 1, 1);
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(12);
+      doc.setTextColor(0, 0, 0);
+      doc.text(String(e.key), bx + boxS / 2 - doc.getTextWidth(String(e.key)) / 2, by + 5.3);
+
+      if (o.includeSourceTags) {
+        doc.setFont('helvetica', 'normal');
+        doc.setFontSize(6);
+        doc.setTextColor(110, 110, 110);
+        const cite = (doc.splitTextToSize(formatOriginCitation(e.q), cellW - 5) as string[])[0] || '';
+        doc.text(cite, x + 2.5, cy + cellH - 2.2);
+      }
+    });
+
+    y += rows * cellH;
+    pos += block.length;
+  }
+
+  return y + 8;
+}
+
+/**
  * Generates and downloads the companion Cambridge IGCSE Mark Scheme PDF.
  */
 export async function generateMarkSchemePDF({
@@ -1219,11 +1323,30 @@ export async function generateMarkSchemePDF({
     cursorY += 10;
   }
 
+  // --- MCQ answer-key grid (vector text) replaces per-question raster key images ---
+  const mcqEntries = questions
+    .map((q, i) => ({ q, n: i + 1, key: getMcqAnswerKey(q), idx: i }))
+    .filter((e) => hasRenderableMcqKey(e.q) && e.key);
+  const mcqIdx = new Set<number>(mcqEntries.map((e) => e.idx));
+
+  if (mcqEntries.length > 0) {
+    cursorY = drawMcqAnswerKeyGrid(doc, mcqEntries, {
+      cursorY,
+      marginX,
+      marginTop,
+      printableWidth,
+      pageHeight,
+      marginBottom,
+      includeSourceTags,
+    });
+  }
+
   // --- Mark Scheme Questions Iteration (with bounded concurrency: 3 prefetch pool) ---
-  const msUrls = questions.map((q) => resolveMarkSchemeImageUrl(q));
+  const msUrls = questions.map((q, i) => (mcqIdx.has(i) ? null : resolveMarkSchemeImageUrl(q)));
   const getNextMsCanvas = createCanvasPrefetchPool(msUrls, 3);
 
   for (let i = 0; i < questions.length; i++) {
+    if (mcqIdx.has(i)) continue;
     const q = questions[i];
     const qNumberLabel = `Question ${i + 1} Mark Scheme`;
     const qOriginMeta = formatOriginCitation(q);
@@ -1244,7 +1367,7 @@ export async function generateMarkSchemePDF({
       doc.setFont('helvetica', 'bold');
       doc.setFontSize(10);
       doc.setTextColor(50, 50, 50);
-      const answerNote = q.correct_answer ? `Correct Answer: [ ${q.correct_answer} ]` : '(Mark scheme row not available in source)';
+      const answerNote = getMcqAnswerKey(q) ? `Correct Answer: [ ${getMcqAnswerKey(q)} ]` : '(Mark scheme row not available in source)';
       doc.text(`${qNumberLabel} — ${answerNote}`, marginX, cursorY + 4);
       cursorY += 14;
       continue;
