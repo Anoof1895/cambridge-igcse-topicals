@@ -59,6 +59,7 @@ def extract_mark_total(text: str) -> Optional[int]:
     Extracts the total mark for a question from brackets such as:
     [Total: 4] or [Total: 12] or sums sub-marks [1], [2], [3].
     """
+    text = CTRL_CHAR_PAT.sub("", text or "")
     tot_match = re.search(r"\[Total:\s*(\d+)\]", text, re.I)
     if tot_match:
         try:
@@ -79,13 +80,17 @@ def extract_mark_total(text: str) -> Optional[int]:
     return None
 
 
-PAGE_CONTENT_TOP = 58.0
-PAGE_CONTENT_BOTTOM_MARGIN = 62.0
+PAGE_CONTENT_TOP = 55.0
+PAGE_CONTENT_BOTTOM_MARGIN = 34.0
 HEADER_SAFE_Y = 98.0
-CONTINUATION_SAFE_TOP = 58.0
+CONTINUATION_SAFE_TOP = 55.0
+
+CTRL_CHAR_PAT = re.compile(r"[\x00-\x08\x0b\x0c\x0e-\x1f]")
+TOP_BARCODE_GLYPH_PAT = re.compile(r"^\s*,[\s,\x00-\x09\x0b\x0c\x0e-\x1f]+,\s*$")
+BOTTOM_2D_BARCODE_PAT = re.compile(r"[ĬĭĥĦĪīĊċÅÆĠġ]")
 
 BARCODE_HEADER_IGNORE_PAT = re.compile(
-    r"(?:\*\s*0000|\bDFD\b|DO\s+NOT\s+WRITE\s+IN\s+THIS\s+MARGIN|Calculators\s+must\s+not\s+be\s+used|[\x00-\x08\x0b\x0c\x0e-\x1f])",
+    r"(?:\*\s*0000|\bDFD\b|DO\s+NOT\s+WRITE\s+IN\s+THIS\s+MARGIN|Calculators\s+must\s+not\s+be\s+used)",
     re.IGNORECASE,
 )
 
@@ -94,56 +99,90 @@ FOOTER_PAT = re.compile(
     re.IGNORECASE,
 )
 COPYRIGHT_DISCLAIMER_PAT = re.compile(
-    r"(?:Permission to reproduce items|Copyright Acknowledgements Booklet|Cambridge International Education is the name of our awarding body)",
+    r"(?:Permission to reproduce items|Copyright Acknowledgements Booklet|Cambridge International Education is the name of our awarding body|Cambridge Assessment International Education is part)",
     re.IGNORECASE,
 )
 TOTAL_BRACKET_PAT = re.compile(r"\[Total:\s*\d+\]", re.IGNORECASE)
 
 
 def is_appendix_or_blank_page(page: fitz.Page) -> bool:
-    txt = page.get_text().strip()
-    if len(txt) < 15 or "blank page" in txt.lower():
+    txt = CTRL_CHAR_PAT.sub("", page.get_text()).strip()
+    if len(txt) < 15:
+        return True
+    lower_txt = txt.lower()
+    if "blank page" in lower_txt and len(txt) < 400:
+        return True
+    if "additional page" in lower_txt and "if you use" in lower_txt:
         return True
     # If the page contains question numbering or mark brackets, it is NOT an appendix!
     if re.search(r"\[\d{1,2}\]", txt) or re.search(r"^\s*\d{1,2}\s+[A-Z(]", txt, re.M):
         return False
-    lower_txt = txt.lower()
     sentinels = [
         "notes for use in qualitative analysis",
         "qualitative analysis notes",
         "tests for gases",
         "tests for anions",
         "tests for aqueous cations",
-        "the periodic table",
+        "the periodic table of elements",
     ]
     if any(s in lower_txt for s in sentinels):
         return True
-    if "permission to reproduce" in lower_txt and len(txt) < 400:
+    if "permission to reproduce" in lower_txt and len(txt) < 1200:
         return True
     return False
 
 
 def get_footer_boundary(page: fitz.Page) -> float:
     """
-    Finds the vertical y-coordinate (points) where running footers start
-    (e.g., '© UCLES 2025', '0580/22/M/J/25', '[Turn over', or page number).
-    Returns the y-coordinate to clamp crops above.
+    Finds the vertical y-coordinate (points) where running footers start using line-level spans.
+    Strips '© UCLES/Cambridge', '0580/...', '[Turn over', page numbers, and 2D bottom barcodes.
     """
     rect = page.rect
     ph = rect.height
     max_allowed_y1 = ph - PAGE_CONTENT_BOTTOM_MARGIN
     cutoff_y = max_allowed_y1
 
-    blocks = page.get_text("blocks")
-    for b in blocks:
-        # Blocks in bottom 18% of the page
-        if b[1] > ph * 0.82:
-            txt = b[4].strip()
-            if FOOTER_PAT.search(txt) or BARCODE_HEADER_IGNORE_PAT.search(txt) or (b[1] > ph * 0.88 and re.match(r"^\d{1,2}$", txt)):
-                if b[1] < cutoff_y:
-                    cutoff_y = b[1] - 4.0
+    d = page.get_text("dict")
+    for blk in d.get("blocks", []):
+        for ln in blk.get("lines", []):
+            lx0, ly0, lx1, ly1 = ln["bbox"]
+            if ly0 <= ph * 0.85:
+                continue
+            raw_txt = "".join(s.get("text", "") for s in ln.get("spans", ""))
+            txt = CTRL_CHAR_PAT.sub("", raw_txt).strip()
+            if not txt:
+                continue
+            is_footer_line = (
+                FOOTER_PAT.search(txt)
+                or BARCODE_HEADER_IGNORE_PAT.search(txt)
+                or BOTTOM_2D_BARCODE_PAT.search(raw_txt)
+                or (ly0 > ph * 0.945 and rect.width * 0.40 < lx0 < rect.width * 0.60 and re.match(r"^\d{1,2}$", txt))
+            )
+            if is_footer_line:
+                if re.fullmatch(r"\[?\s*Turn\s+over\s*\]?", txt, re.IGNORECASE):
+                    cand = ly0 + 0.5
+                elif BOTTOM_2D_BARCODE_PAT.search(raw_txt):
+                    cand = ly0 - 0.5
+                else:
+                    cand = ly0 - 2.0
+                if cand < cutoff_y:
+                    cutoff_y = cand
 
     return min(max_allowed_y1, max(ph * 0.72, cutoff_y))
+
+
+def _iter_page_lines(page: fitz.Page) -> List[Tuple[float, float, float, float, str, str]]:
+    """Returns (x0, y0, x1, y1, raw_txt, clean_txt) for every text line on page, sorted by (y0, x0)."""
+    out = []
+    d = page.get_text("dict")
+    for blk in d.get("blocks", []):
+        for ln in blk.get("lines", []):
+            x0, y0, x1, y1 = ln["bbox"]
+            raw_txt = "".join(s.get("text", "") for s in ln.get("spans", ""))
+            clean_txt = CTRL_CHAR_PAT.sub("", raw_txt).strip()
+            out.append((x0, y0, x1, y1, raw_txt, clean_txt))
+    out.sort(key=lambda r: (r[1], r[0]))
+    return out
 
 
 class MathQPExtractor:
@@ -191,23 +230,27 @@ class MathQPExtractor:
             lines.sort(key=lambda l: (l["bbox"][1], l["bbox"][0]))
 
             for line in lines:
-                line_full_txt = "".join(s.get("text", "") for s in line.get("spans", [])).strip()
+                line_full_txt = CTRL_CHAR_PAT.sub("", "".join(s.get("text", "") for s in line.get("spans", []))).strip()
+                if not line_full_txt:
+                    continue
                 if re.search(r"is printed on the next page|\[Turn over|\bTurn over\b", line_full_txt, re.IGNORECASE):
                     continue
 
                 target_q = current_q + 1
-                for span in line.get("spans", []):
-                    x0, y0, x1, y1 = span["bbox"]
-                    if 30.0 <= x0 < 65.0 and 50.0 <= y0 <= ph - 65.0:
-                        txt = span["text"].strip()
-                        m = re.match(rf"^{target_q}(?:\b|\s*\([a-z]\))", txt)
-                        if m:
-                            font = span["font"].lower()
-                            is_bold = "bold" in font or bool(span.get("flags", 0) & 16) or "allandnone" in font
-                            if is_bold or x0 < 52.0:
-                                current_q = target_q
-                                question_occurrences.append((target_q, p_idx, y0, txt))
-                                break
+                # Only inspect the FIRST non-empty span of the line (never mid-line graph axis numbers like 'x – 6 – 7 – 8')
+                first_span = next((s for s in line.get("spans", []) if CTRL_CHAR_PAT.sub("", s.get("text", "")).strip()), None)
+                if not first_span:
+                    continue
+                x0, y0, x1, y1 = first_span["bbox"]
+                if 30.0 <= x0 < 64.0 and 50.0 <= y0 <= ph - 50.0:
+                    txt = CTRL_CHAR_PAT.sub("", first_span["text"]).strip()
+                    m = re.match(rf"^{target_q}(?:\b|\s*\([a-z]\))", txt)
+                    if m:
+                        font = first_span["font"].lower()
+                        is_bold = "bold" in font or bool(first_span.get("flags", 0) & 16) or "allandnone" in font
+                        if is_bold:
+                            current_q = target_q
+                            question_occurrences.append((target_q, p_idx, y0, txt))
 
         if not question_occurrences:
             return []
@@ -220,23 +263,22 @@ class MathQPExtractor:
             next_q = clean_occurrences[i + 1] if not is_last else None
             prev_q = clean_occurrences[i - 1] if i > 0 else None
 
-            # Calculate safe starting y0 for Question N on p_start
+            # Calculate safe starting y0 for Question N on p_start using line-level bounds
             page_start_doc = self.doc[p_start]
             rect_start = page_start_doc.rect
             q_prev_bottom = PAGE_CONTENT_TOP
             if prev_q and prev_q[1] == p_start:
-                # Find lowest mark bracket of Question N-1 on this page
                 prev_y_top = prev_q[2]
                 last_mark_prev = None
-                for b in page_start_doc.get_text("blocks"):
-                    if prev_y_top <= b[1] < y_start - 2.0:
-                        if re.search(r"\[(?:\d{1,2}|Total:\s*\d+)\]", b[4]):
-                            if last_mark_prev is None or b[3] > last_mark_prev:
-                                last_mark_prev = b[3]
+                for lx0, ly0, lx1, ly1, _, ltxt in _iter_page_lines(page_start_doc):
+                    if prev_y_top <= ly0 < y_start - 2.0 and ly1 < y_start + 2.0:
+                        if re.search(r"\[(?:\d{1,2}|Total:\s*\d+)\]", ltxt):
+                            if last_mark_prev is None or ly1 > last_mark_prev:
+                                last_mark_prev = ly1
                 if last_mark_prev is not None:
-                    q_prev_bottom = last_mark_prev + 8.0
+                    q_prev_bottom = min(last_mark_prev + 4.0, y_start - 2.0)
                 else:
-                    q_prev_bottom = prev_y_top + 20.0
+                    q_prev_bottom = min(prev_y_top + 16.0, y_start - 2.0)
 
             # Check for any drawings/diagrams above Question N's text line but below q_prev_bottom
             pre_drawings = [
@@ -251,7 +293,7 @@ class MathQPExtractor:
                 first_dr_y0 = min(r.y0 for r in pre_drawings)
                 effective_y_start = max(q_prev_bottom, max(PAGE_CONTENT_TOP, first_dr_y0 - 4.0))
             else:
-                effective_y_start = max(q_prev_bottom, max(PAGE_CONTENT_TOP, y_start - 6.0))
+                effective_y_start = max(q_prev_bottom, max(PAGE_CONTENT_TOP, y_start - 5.0))
 
             # Collect all page regions for question `q_num`
             slices: List[Image.Image] = []
@@ -261,18 +303,7 @@ class MathQPExtractor:
             if next_q and next_q[1] == p_start:
                 page = self.doc[p_start]
                 footer_y = get_footer_boundary(page)
-                y_end = min(next_q[2] - 8.0, footer_y)
-
-                # Clamp at terminal mark bracket: if Question N ends with [1], [2], [3], [Total: X]
-                last_mark_y1 = None
-                for b in page.get_text("blocks"):
-                    if y_start <= b[1] < next_q[2] - 2.0:
-                        txt = b[4].strip()
-                        if re.search(r"\[(?:\d{1,2}|Total:\s*\d+)\]", txt):
-                            if last_mark_y1 is None or b[3] > last_mark_y1:
-                                last_mark_y1 = b[3]
-                if last_mark_y1 is not None and (last_mark_y1 + 12.0) < y_end:
-                    y_end = min(y_end, last_mark_y1 + 12.0)
+                y_end = min(next_q[2] - 5.0, footer_y)
 
                 bounds = self._get_tight_content_bounds(p_start, effective_y_start, y_end, is_continuation=False, next_q_num=next_q[0])
                 if bounds:
@@ -281,61 +312,33 @@ class MathQPExtractor:
                         slices.append(slice_img)
                 full_question_text.append(self._get_text_in_rect(p_start, effective_y_start, y_end))
 
-            # Case B: Terminal Question in 0580 (is_last is True)
+            # Case B: Terminal Question in 0580 (is_last is True) — always follow multi-page continuations!
             elif is_last:
                 page_last = self.doc[p_start]
-                rect_last = page_last.rect
-                footer_yl = min(get_footer_boundary(page_last), rect_last.height - 50.0)
-
-                last_mark_y1 = None
-                for b in page_last.get_text("blocks"):
-                    if y_start <= b[1] < footer_yl:
-                        txt = b[4].strip()
-                        if re.search(r"\[(?:\d{1,2}|Total:\s*\d+)\]", txt):
-                            if last_mark_y1 is None or b[3] > last_mark_y1:
-                                last_mark_y1 = b[3]
-                if last_mark_y1 is not None and (last_mark_y1 + 14.0) < footer_yl:
-                    y_end_last = min(footer_yl, last_mark_y1 + 14.0)
-                else:
-                    y_end_last = footer_yl
-
-                bounds = self._get_tight_content_bounds(p_start, effective_y_start, y_end_last, is_continuation=False, next_q_num=None)
+                footer_yl = get_footer_boundary(page_last)
+                bounds = self._get_tight_content_bounds(p_start, effective_y_start, footer_yl, is_continuation=False, next_q_num=None)
                 if bounds:
                     slice_img = self._render_page_crop(p_start, bounds[0], bounds[1], is_continuation=False)
                     if slice_img:
                         slices.append(slice_img)
-                full_question_text.append(self._get_text_in_rect(p_start, effective_y_start, y_end_last))
+                    full_question_text.append(self._get_text_in_rect(p_start, bounds[0], bounds[1]))
 
-                # Check if terminal question continues to subsequent pages (multi-page terminal question)
-                has_marks_on_start = bool(last_mark_y1 is not None)
-                if not has_marks_on_start:
-                    curr_p = p_start + 1
-                    while curr_p < num_pages:
-                        if is_appendix_or_blank_page(self.doc[curr_p]):
-                            break
-                        page_cont = self.doc[curr_p]
-                        footer_cont = min(get_footer_boundary(page_cont), page_cont.rect.height - 50.0)
-                        last_m_cont = None
-                        for b in page_cont.get_text("blocks"):
-                            if CONTINUATION_SAFE_TOP <= b[1] < footer_cont:
-                                txt = b[4].strip()
-                                if re.search(r"\[(?:\d{1,2}|Total:\s*\d+)\]", txt):
-                                    if last_m_cont is None or b[3] > last_m_cont:
-                                        last_m_cont = b[3]
-                        if last_m_cont is not None and (last_m_cont + 14.0) < footer_cont:
-                            y_end_cont = min(footer_cont, last_m_cont + 14.0)
-                        else:
-                            y_end_cont = footer_cont
-
-                        bounds_cont = self._get_tight_content_bounds(curr_p, CONTINUATION_SAFE_TOP, y_end_cont, is_continuation=True, next_q_num=None)
-                        if bounds_cont and (bounds_cont[1] - bounds_cont[0] >= 25.0):
-                            slice_cont = self._render_page_crop(curr_p, bounds_cont[0], bounds_cont[1], is_continuation=True)
-                            if slice_cont:
-                                slices.append(slice_cont)
-                            full_question_text.append(self._get_text_in_rect(curr_p, bounds_cont[0], bounds_cont[1]))
-                        if last_m_cont is not None:
-                            break
-                        curr_p += 1
+                # Continue onto subsequent non-appendix/non-blank pages (even if p_start already had marks!)
+                curr_p = p_start + 1
+                while curr_p < num_pages:
+                    if is_appendix_or_blank_page(self.doc[curr_p]):
+                        break
+                    page_cont = self.doc[curr_p]
+                    footer_cont = get_footer_boundary(page_cont)
+                    bounds_cont = self._get_tight_content_bounds(curr_p, CONTINUATION_SAFE_TOP, footer_cont, is_continuation=True, next_q_num=None)
+                    if bounds_cont and (bounds_cont[1] - bounds_cont[0] >= 12.0):
+                        slice_cont = self._render_page_crop(curr_p, bounds_cont[0], bounds_cont[1], is_continuation=True)
+                        if slice_cont:
+                            slices.append(slice_cont)
+                        full_question_text.append(self._get_text_in_rect(curr_p, bounds_cont[0], bounds_cont[1]))
+                    else:
+                        break
+                    curr_p += 1
 
             # Case C: Question spans to page boundary or crosses multiple pages to next_q
             else:
@@ -349,54 +352,35 @@ class MathQPExtractor:
                 p_first_text = self._get_text_in_rect(p_start, effective_y_start, footer_y1)
                 full_question_text.append(p_first_text)
 
-                # Fix page continuation:
-                is_next_near_top = (next_q is not None and next_q[1] == p_start + 1 and next_q[2] < 120.0)
-                has_terminal_marks = (
-                    bool(re.search(r"\[Total:\s*\d+\]", p_first_text))
-                    or bool(re.search(r"(?:=\s*|\.\.\.\s*)\[\d{1,2}\]", p_first_text))
-                    or bool(re.search(r"\[\d{1,2}\]\s*$", p_first_text.strip()))
-                )
+                p_end = next_q[1] if next_q else (p_start + 1)
+                if not next_q and p_end < num_pages and is_appendix_or_blank_page(self.doc[p_end]):
+                    p_end = p_start
 
-                # Only continue if not complete on p_start
-                if not (is_next_near_top or (has_terminal_marks and next_q and next_q[1] == p_start + 1 and next_q[2] < 160.0)):
-                    p_end = next_q[1] if next_q else (p_start + 1)
-                    if not next_q and p_end < num_pages and is_appendix_or_blank_page(self.doc[p_end]):
-                        p_end = p_start
+                # Intermediate pages (if any)
+                for mid_p in range(p_start + 1, p_end):
+                    if mid_p >= num_pages:
+                        break
+                    if is_appendix_or_blank_page(self.doc[mid_p]):
+                        continue
+                    page_mid = self.doc[mid_p]
+                    footer_ym = get_footer_boundary(page_mid)
+                    bounds_m = self._get_tight_content_bounds(mid_p, CONTINUATION_SAFE_TOP, footer_ym, is_continuation=True, next_q_num=None)
+                    if bounds_m:
+                        slice_mid = self._render_page_crop(mid_p, bounds_m[0], bounds_m[1], is_continuation=True)
+                        if slice_mid:
+                            slices.append(slice_mid)
+                        full_question_text.append(self._get_text_in_rect(mid_p, bounds_m[0], bounds_m[1]))
 
-                    # Intermediate pages (if any)
-                    for mid_p in range(p_start + 1, p_end):
-                        if mid_p >= num_pages or is_appendix_or_blank_page(self.doc[mid_p]):
-                            break
-                        page_mid = self.doc[mid_p]
-                        footer_ym = get_footer_boundary(page_mid)
-                        bounds_m = self._get_tight_content_bounds(mid_p, CONTINUATION_SAFE_TOP, footer_ym, is_continuation=True, next_q_num=None)
-                        if bounds_m:
-                            slice_mid = self._render_page_crop(mid_p, bounds_m[0], bounds_m[1], is_continuation=True)
-                            if slice_mid:
-                                slices.append(slice_mid)
-                            full_question_text.append(self._get_text_in_rect(mid_p, bounds_m[0], bounds_m[1]))
-
-                    # Last page of question (if next question is on p_end)
-                    if next_q and next_q[1] == p_end and p_end < num_pages:
-                        if next_q[2] >= 100.0:
-                            y_end_last = next_q[2] - 8.0
-                            page_e = self.doc[p_end]
-                            last_mark_y1 = None
-                            for b in page_e.get_text("blocks"):
-                                if CONTINUATION_SAFE_TOP <= b[1] < next_q[2] - 2.0:
-                                    txt = b[4].strip()
-                                    if re.search(r"\[(?:\d{1,2}|Total:\s*\d+)\]", txt):
-                                        if last_mark_y1 is None or b[3] > last_mark_y1:
-                                            last_mark_y1 = b[3]
-                            if last_mark_y1 is not None and (last_mark_y1 + 12.0) < y_end_last:
-                                y_end_last = min(y_end_last, last_mark_y1 + 12.0)
-
-                            bounds_e = self._get_tight_content_bounds(p_end, CONTINUATION_SAFE_TOP, y_end_last, is_continuation=True, next_q_num=next_q[0])
-                            if bounds_e and (bounds_e[1] - bounds_e[0] >= 25.0):
-                                slice_end = self._render_page_crop(p_end, bounds_e[0], bounds_e[1], is_continuation=True)
-                                if slice_end:
-                                    slices.append(slice_end)
-                                full_question_text.append(self._get_text_in_rect(p_end, bounds_e[0], bounds_e[1]))
+                # Spillover onto next_q's page (only if non-boilerplate content actually sits above next_q)
+                if next_q and next_q[1] == p_end and p_end > p_start and p_end < num_pages:
+                    y_end_last = next_q[2] - 5.0
+                    if y_end_last > CONTINUATION_SAFE_TOP + 12.0:
+                        bounds_e = self._get_tight_content_bounds(p_end, CONTINUATION_SAFE_TOP, y_end_last, is_continuation=True, next_q_num=next_q[0])
+                        if bounds_e and (bounds_e[1] - bounds_e[0] >= 12.0):
+                            slice_end = self._render_page_crop(p_end, bounds_e[0], bounds_e[1], is_continuation=True)
+                            if slice_end:
+                                slices.append(slice_end)
+                            full_question_text.append(self._get_text_in_rect(p_end, bounds_e[0], bounds_e[1]))
 
             # Stitch slices if multi-page
             if not slices:
@@ -473,42 +457,51 @@ class MathQPExtractor:
         y_top_limit = max(effective_top, (CONTINUATION_SAFE_TOP if is_continuation else y_min) - 4.0)
         y_bot_limit = min(y_max, footer_y, rect.height - PAGE_CONTENT_BOTTOM_MARGIN)
 
-        # Explicit Copyright Blacklist and [Total: X] clamp
-        for b in page.get_text("blocks"):
-            txt = b[4].strip()
+        page_lines = _iter_page_lines(page)
+
+        # Explicit Copyright Blacklist and [Total: X] clamp (line-level, control-char safe)
+        for lx0, ly0, lx1, ly1, raw_txt, txt in page_lines:
             if not txt:
                 continue
-            if COPYRIGHT_DISCLAIMER_PAT.search(txt):
-                y_bot_limit = min(y_bot_limit, max(y_top_limit + 10.0, b[1] - 8.0))
-            if TOTAL_BRACKET_PAT.search(txt) and b[1] >= y_top_limit - 4.0:
-                y_bot_limit = min(y_bot_limit, b[3] + 8.0)
+            if COPYRIGHT_DISCLAIMER_PAT.search(txt) and ly0 >= y_top_limit:
+                y_bot_limit = min(y_bot_limit, max(y_top_limit + 10.0, ly0 - 8.0))
+            if TOTAL_BRACKET_PAT.search(txt) and y_top_limit - 4.0 <= ly0 <= y_bot_limit + 4.0:
+                y_bot_limit = min(y_bot_limit, ly1 + 6.0)
 
-        # Strict boundary gating: Never allow a subsequent question header to enter the bounding box
+        # Strict boundary gating: Never allow a subsequent question header line to enter the bounding box
         if next_q_num is not None:
-            for b in page.get_text("blocks"):
-                if b[0] < 70 and b[1] >= y_top_limit + 12.0:
-                    if re.match(rf"^\s*{next_q_num}\b(?:\s+|$|[.:\)\-–])", b[4]):
-                        y_bot_limit = min(y_bot_limit, b[1] - 8.0)
+            for lx0, ly0, lx1, ly1, raw_txt, txt in page_lines:
+                if lx0 < 54.0 and ly0 >= y_top_limit + 12.0 and ly0 <= y_bot_limit:
+                    if re.match(rf"^{next_q_num}\b(?:\s+|$|[.:\)\-–])", txt):
+                        y_bot_limit = min(y_bot_limit, ly0 - 5.0)
 
         if y_bot_limit <= y_top_limit + 8.0:
             return None
 
         elem_y0s: List[float] = []
         elem_y1s: List[float] = []
+        barcode_bottom_y = effective_top
 
-        for b in page.get_text("blocks"):
-            txt = b[4].strip()
+        for lx0, ly0, lx1, ly1, raw_txt, txt in page_lines:
+            if ly1 <= 75.0 and TOP_BARCODE_GLYPH_PAT.match(raw_txt):
+                if ly1 > barcode_bottom_y:
+                    barcode_bottom_y = ly1
+                continue
+            if BOTTOM_2D_BARCODE_PAT.search(raw_txt) and ly0 > rect.height * 0.85:
+                continue
+            if lx1 < 30.0 or lx0 > rect.width - 30.0:
+                continue
             if not txt:
                 continue
-            if b[1] < effective_top or (b[3] <= 60.0 and re.match(r"^\d{1,2}$", txt)):
+            if ly0 < effective_top or (ly1 <= 60.0 and re.match(r"^\d{1,2}$", txt)):
                 continue
-            if BARCODE_HEADER_IGNORE_PAT.search(txt) or FOOTER_PAT.search(txt):
+            if BARCODE_HEADER_IGNORE_PAT.search(txt) or FOOTER_PAT.search(txt) or COPYRIGHT_DISCLAIMER_PAT.search(txt):
                 continue
-            if "blank page" in txt.lower():
+            if "blank page" in txt.lower() and len(txt) < 40:
                 continue
-            if b[1] >= y_top_limit - 4.0 and b[1] < y_bot_limit - 2.0:
-                elem_y0s.append(max(effective_top, b[1]))
-                elem_y1s.append(min(y_bot_limit, b[3]))
+            if ly0 >= y_top_limit - 3.0 and ly0 < y_bot_limit - 1.0:
+                elem_y0s.append(max(effective_top, ly0))
+                elem_y1s.append(min(y_bot_limit, ly1))
 
         # Vector drawings - discard header drawings/barcodes
         drawings = [d for d in page.get_drawings() if d["rect"].y0 >= HEADER_SAFE_Y]
@@ -545,25 +538,20 @@ class MathQPExtractor:
         if not elem_y0s:
             return None
 
-        tight_y0 = max(effective_top, min(elem_y0s) - 6.0)
-        tight_y1 = min(y_bot_limit, max(elem_y1s) + 8.0)
+        tight_y0 = max(effective_top, barcode_bottom_y + 0.5 if barcode_bottom_y > effective_top else effective_top, min(elem_y0s) - 5.0)
+        tight_y1 = min(y_bot_limit, max(elem_y1s) + 6.0)
         if tight_y1 <= tight_y0 + 8.0:
             return None
         return (tight_y0, tight_y1)
 
     def _render_page_crop(self, page_idx: int, y0: float, y1: float, is_continuation: bool = False) -> Optional[Image.Image]:
-        """
-        Renders a horizontal slice of a page with strict content margins,
-        clamping y0 to HEADER_SAFE_Y (98.0) on continuation pages or PAGE_CONTENT_TOP (52.0) on starting pages,
-        and y1 to rect.height - PAGE_CONTENT_BOTTOM_MARGIN (46.0),
-        and horizontal margins to [36.0, width - 36.0].
-        """
         page = self.doc[page_idx]
         rect = page.rect
+        footer_y = get_footer_boundary(page)
 
         min_top = CONTINUATION_SAFE_TOP if is_continuation else PAGE_CONTENT_TOP
         y0_clamped = max(y0, min_top)
-        y1_clamped = min(y1, rect.height - PAGE_CONTENT_BOTTOM_MARGIN)
+        y1_clamped = min(y1, footer_y, rect.height - PAGE_CONTENT_BOTTOM_MARGIN)
         if y1_clamped <= y0_clamped + 8.0:
             return None
 

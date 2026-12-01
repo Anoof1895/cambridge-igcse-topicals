@@ -12,6 +12,12 @@ export const IMAGE_BASE_URL: string = (
   ''
 ).replace(/\/+$/, '');
 
+/**
+ * Cache-buster query param for cropped question PNGs on Cloudflare R2 / browsers.
+ * Bump whenever question PNGs are re-extracted and re-uploaded with immutable headers.
+ */
+export const QUESTION_IMAGE_CACHE_VERSION: string = '2';
+
 /** Safely URI-encodes each path segment without double-encoding. */
 function encodePathSegments(rawPath: string): string {
   const [pathname, query] = rawPath.split('?');
@@ -49,13 +55,20 @@ export function getFullImageUrl(path: string | null | undefined): string {
     return cleanPath;
   }
 
+  // Bust immutable CDN/browser caches for re-extracted question PNGs without touching mark scheme caches
+  const isQuestionImg = cleanPath.includes('/questions/');
+  const versionedPath =
+    isQuestionImg && QUESTION_IMAGE_CACHE_VERSION && !cleanPath.includes('?')
+      ? `${cleanPath}?v=${QUESTION_IMAGE_CACHE_VERSION}`
+      : cleanPath;
+
   // If VITE_R2_BASE_URL is configured, route image requests through the CDN
   if (IMAGE_BASE_URL) {
-    return `${IMAGE_BASE_URL}${cleanPath}`;
+    return `${IMAGE_BASE_URL}${versionedPath}`;
   }
 
   // Fallback to local relative paths for offline development
-  return cleanPath;
+  return versionedPath;
 }
 
 /**

@@ -90,6 +90,7 @@ def upload_single_file(
     local_path: Path,
     key: str,
     max_retries: int = 3,
+    cache_control: str = "public, max-age=31536000, immutable",
 ) -> Tuple[bool, str, int]:
     """
     Upload a single file with retries and content headers.
@@ -98,7 +99,6 @@ def upload_single_file(
     file_size = local_path.stat().st_size
     mime_type, _ = mimetypes.guess_type(str(local_path))
     content_type = mime_type if mime_type else "image/png"
-    cache_control = "public, max-age=31536000, immutable"
 
     for attempt in range(1, max_retries + 1):
         try:
@@ -201,6 +201,18 @@ def main():
         default=None,
         help="Limit number of files to upload (useful for testing)",
     )
+    parser.add_argument(
+        "--files-from",
+        type=str,
+        default=None,
+        help="Path to a newline-delimited list of relative keys (e.g. output/0610/questions/...) to upload incrementally",
+    )
+    parser.add_argument(
+        "--cache-control",
+        type=str,
+        default="public, max-age=31536000, immutable",
+        help="Cache-Control header for uploaded objects (default: public, max-age=31536000, immutable)",
+    )
     args = parser.parse_args()
 
     # 1. Resolve root and load environment variables
@@ -220,19 +232,39 @@ def main():
         print("Error: R2 credentials missing. Ensure R2_ACCOUNT_ID, R2_ACCESS_KEY_ID, and R2_SECRET_ACCESS_KEY are set in .env")
         sys.exit(1)
 
-    # 2. Resolve scan directory
-    scan_dir = root_dir / args.dir
-    if not scan_dir.exists():
-        fallback_dir = root_dir / "frontend" / "public" / "output"
-        if fallback_dir.exists():
-            print(f"Directory '{scan_dir}' not found. Falling back to '{fallback_dir}'.")
-            scan_dir = fallback_dir
-        else:
-            print(f"Error: Neither '{scan_dir}' nor fallback '{fallback_dir}' exists.")
+    # 2. Resolve scan directory or explicit --files-from list
+    if args.files_from:
+        list_path = Path(args.files_from)
+        if not list_path.exists():
+            print(f"Error: --files-from file not found: {list_path}")
             sys.exit(1)
+        file_items = []
+        missing_local = 0
+        for raw_line in list_path.read_text(encoding="utf-8").splitlines():
+            rel_key = raw_line.strip().lstrip("/").replace("\\", "/")
+            if not rel_key or not rel_key.lower().endswith(".png"):
+                continue
+            cand = root_dir / rel_key
+            if not cand.exists():
+                cand = root_dir / "frontend" / "public" / rel_key
+            if cand.exists():
+                file_items.append((cand.resolve(), rel_key))
+            else:
+                missing_local += 1
+        print(f"Loaded {len(file_items):,} files from '{list_path}' (missing local: {missing_local}).")
+    else:
+        scan_dir = root_dir / args.dir
+        if not scan_dir.exists():
+            fallback_dir = root_dir / "frontend" / "public" / "output"
+            if fallback_dir.exists():
+                print(f"Directory '{scan_dir}' not found. Falling back to '{fallback_dir}'.")
+                scan_dir = fallback_dir
+            else:
+                print(f"Error: Neither '{scan_dir}' nor fallback '{fallback_dir}' exists.")
+                sys.exit(1)
 
-    print(f"Scanning '{scan_dir}' for PNG crops...")
-    file_items = discover_files(scan_dir, subject_filter=args.subject)
+        print(f"Scanning '{scan_dir}' for PNG crops...")
+        file_items = discover_files(scan_dir, subject_filter=args.subject)
     if args.limit:
         file_items = file_items[: args.limit]
 
@@ -294,7 +326,7 @@ def main():
 
     def worker_task(item: Tuple[Path, str]):
         path, key = item
-        return upload_single_file(s3_client, bucket_name, path, key)
+        return upload_single_file(s3_client, bucket_name, path, key, cache_control=args.cache_control)
 
     with concurrent.futures.ThreadPoolExecutor(max_workers=args.workers) as executor:
         futures = {executor.submit(worker_task, item): item for item in to_upload}
