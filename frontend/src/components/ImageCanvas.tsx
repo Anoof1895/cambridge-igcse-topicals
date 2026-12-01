@@ -832,6 +832,7 @@ export const ImageCanvas: React.FC<ImageCanvasProps> = ({
 
   const handleMouseDown = (e: React.MouseEvent<HTMLCanvasElement>, isLightbox: boolean) => {
     if (!isAnnotating) return;
+    if (e.button !== 0) return;
     if (currentTool === 'text') {
       e.preventDefault();
       handleCanvasClickForText(e, isLightbox);
@@ -1348,9 +1349,12 @@ export const ImageCanvas: React.FC<ImageCanvasProps> = ({
                     src={resolvedSrc}
                     alt={title}
                     crossOrigin="anonymous"
+                    draggable={false}
                     onLoad={handleImageLoad}
                     onError={handleImageError}
-                    className={`w-full max-w-full h-auto object-contain block select-none pointer-events-none ${
+                    className={`w-full max-w-full h-auto object-contain block select-none ${
+                      isAnnotating ? 'pointer-events-none' : ''
+                    } ${
                       isDarkPaperActive ? 'exam-paper-dark-invert' : 'bg-white'
                     } ${isImageLoading ? 'opacity-0' : 'opacity-100'}`}
                   />
@@ -1512,8 +1516,11 @@ export const ImageCanvas: React.FC<ImageCanvasProps> = ({
                     src={resolvedSrc}
                     alt={title}
                     crossOrigin="anonymous"
+                    draggable={false}
                     onLoad={handleLightboxImageLoad}
-                    className={`w-full max-w-full h-auto object-contain block select-none pointer-events-none ${
+                    className={`w-full max-w-full h-auto object-contain block select-none ${
+                      isAnnotating ? 'pointer-events-none' : ''
+                    } ${
                       isDarkPaperActive ? 'exam-paper-dark-invert' : ''
                     }`}
                   />

@@ -673,6 +673,19 @@ export const TestMakerPage: React.FC<TestMakerPageProps> = ({
     [activePreviewQuestion]
   );
 
+  const previewQNum = useMemo(
+    () => (activePreviewQuestion ? formatQuestionNumber(activePreviewQuestion) : '01'),
+    [activePreviewQuestion]
+  );
+
+  const previewSubjectTheme = useMemo(
+    () =>
+      getCanonicalSubjectTheme(
+        activePreviewQuestion ? getQuestionSubject(activePreviewQuestion) : activeSubject
+      ),
+    [activePreviewQuestion, activeSubject]
+  );
+
   // Current question index in filteredPool for keyboard navigation
   const currentFilteredIndex = useMemo(() => {
     if (!previewQuestionId) return -1;
@@ -1594,13 +1607,9 @@ export const TestMakerPage: React.FC<TestMakerPageProps> = ({
             pagedQuestions.map((q) => {
               const isSelected = previewQuestionId === q.id;
               const isInCart = cartQuestionIds.includes(q.id);
-              const qNum =
-                q.question_number ??
-                q.questionNumber ??
-                (q.id ? q.id.split('_').pop()?.replace(/^q/i, '') : '') ??
-                '1';
-              const paperLabel = q.paper ? `P${q.paper}` : '';
-              const isNonCalcQuestion = q.calculator_allowed === false;
+              const meta = getCambridgeMetadata(q);
+              const qNum = formatQuestionNumber(q);
+              const qType = getQuestionType(q);
 
               return (
                 <div
@@ -1628,14 +1637,9 @@ export const TestMakerPage: React.FC<TestMakerPageProps> = ({
                         Q{qNum}
                       </span>
                       <span className="font-mono tabular-nums text-[10px] font-semibold px-1.5 py-0.5 rounded bg-[var(--bg-inset)] text-[var(--ink-secondary)] border border-[var(--border-hairline)]">
-                        {q.marks}m
+                        {q.marks ?? q.total_marks ?? 1}m
                       </span>
-                      {paperLabel && (
-                        <span className="text-[10px] font-mono tabular-nums px-1.5 py-0.5 rounded bg-[var(--bg-inset)] text-[var(--ink-secondary)] border border-[var(--border-hairline)]">
-                          {paperLabel}
-                        </span>
-                      )}
-                      {isNonCalcQuestion && (
+                      {meta.isNonCalc && (
                         <span className="text-[9px] font-semibold px-1.5 py-0.5 rounded bg-rose-50 text-rose-700 border border-rose-200 dark:bg-rose-500/20 dark:text-rose-300 dark:border-rose-500/30">
                           Non-Calc
                         </span>
@@ -1673,15 +1677,29 @@ export const TestMakerPage: React.FC<TestMakerPageProps> = ({
                     </button>
                   </div>
 
-                  <p className="relative z-10 text-[11px] text-[var(--ink-primary)] truncate font-medium">
+                  <p
+                    className="relative z-10 text-[11px] text-[var(--ink-primary)] truncate font-medium"
+                    title={q.subtopic || q.topic}
+                  >
                     {q.subtopic || q.topic}
                   </p>
-                  <div className="relative z-10 flex items-center justify-between text-[10px] text-[var(--ink-muted)] mt-1 tabular-nums">
-                    <span>
-                      {q.series && q.year ? `${q.series.toUpperCase()} ${q.year}` : `${q.year || ''}`}
+                  <div className="relative z-10 flex items-center justify-between gap-2 text-[10px] text-[var(--ink-muted)] mt-1 tabular-nums">
+                    <span className="inline-flex items-center gap-1 min-w-0 truncate">
+                      <span className="font-mono font-semibold text-[var(--ink-secondary)]">
+                        {meta.paperLabel}
+                      </span>
+                      {meta.seriesTag && (
+                        <>
+                          <span className="text-[var(--ink-caption)]">·</span>
+                          <span className="font-mono">{meta.seriesTag}</span>
+                        </>
+                      )}
+                      {meta.year && meta.seriesTag !== String(meta.year) && (
+                        <span className="text-[var(--ink-caption)]">({meta.year})</span>
+                      )}
                     </span>
-                    <span className="px-1.5 py-0.5 rounded text-[10px] font-medium bg-[var(--bg-inset)] text-[var(--ink-secondary)] border border-[var(--border-hairline)]">
-                      {q.is_mcq ? 'MCQ' : 'Theory'}
+                    <span className="px-1.5 py-0.5 rounded text-[10px] font-medium bg-[var(--bg-inset)] text-[var(--ink-secondary)] border border-[var(--border-hairline)] shrink-0">
+                      {qType === 'mcq' ? 'MCQ' : 'Theory'}
                     </span>
                   </div>
                 </div>
@@ -1727,7 +1745,7 @@ export const TestMakerPage: React.FC<TestMakerPageProps> = ({
         {/* Preview Header Bar */}
         <div className="h-14 px-2.5 sm:px-4 border-b border-[var(--border-hairline)] bg-[var(--bg-surface)] flex items-center justify-between shrink-0 gap-2 overflow-hidden">
           {activePreviewQuestion ? (
-            <div className="flex items-center gap-2 sm:gap-2.5 flex-1 min-w-0 overflow-hidden">
+            <div className="flex items-center gap-1.5 sm:gap-2 flex-1 min-w-0 overflow-hidden">
               {/* Prev / Next question navigation with [← / →] hotkey hint */}
               <div className="flex items-center gap-1 shrink-0">
                 <button
@@ -1735,7 +1753,7 @@ export const TestMakerPage: React.FC<TestMakerPageProps> = ({
                   onClick={goToPrevQuestion}
                   disabled={filteredPool.length <= 1}
                   title="Previous question (Arrow Left, Arrow Up, j)"
-                  className="w-8 h-8 flex items-center justify-center rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-surface)] hover:bg-[var(--bg-inset)] text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] disabled:opacity-30 disabled:pointer-events-none transition-colors active:scale-95 shrink-0"
+                  className="w-7 h-7 flex items-center justify-center rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-surface)] hover:bg-[var(--bg-inset)] text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] disabled:opacity-30 disabled:pointer-events-none transition-colors active:scale-95 shrink-0"
                 >
                   <ChevronLeft className="w-4 h-4" />
                 </button>
@@ -1744,7 +1762,7 @@ export const TestMakerPage: React.FC<TestMakerPageProps> = ({
                   onClick={goToNextQuestion}
                   disabled={filteredPool.length <= 1}
                   title="Next question (Arrow Right, Arrow Down, k)"
-                  className="w-8 h-8 flex items-center justify-center rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-surface)] hover:bg-[var(--bg-inset)] text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] disabled:opacity-30 disabled:pointer-events-none transition-colors active:scale-95 shrink-0"
+                  className="w-7 h-7 flex items-center justify-center rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-surface)] hover:bg-[var(--bg-inset)] text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] disabled:opacity-30 disabled:pointer-events-none transition-colors active:scale-95 shrink-0"
                 >
                   <ChevronRight className="w-4 h-4" />
                 </button>
@@ -1753,29 +1771,53 @@ export const TestMakerPage: React.FC<TestMakerPageProps> = ({
                 </span>
               </div>
 
-              <span className="hidden sm:inline font-mono tabular-nums font-bold text-sm text-[var(--subject-accent)] shrink-0 whitespace-nowrap">
-                Question{' '}
-                {activePreviewQuestion.question_number ??
-                  activePreviewQuestion.questionNumber ??
-                  '1'}
+              {/* Full Cambridge Paper Origin Pill */}
+              <span
+                className={`inline-flex font-mono tabular-nums font-bold text-[11px] sm:text-xs tracking-tight px-1.5 sm:px-2 py-0.5 rounded border shrink-0 whitespace-nowrap ${previewSubjectTheme.badgeClass}`}
+                title={
+                  previewMeta?.paperLabel
+                    ? `${previewMeta.paperLabel}${previewMeta.seriesTag ? ` · ${previewMeta.seriesTag}` : ''}${previewMeta.year && previewMeta.seriesTag !== String(previewMeta.year) ? ` (${previewMeta.year})` : ''} · Q${previewQNum}`
+                    : `Q${previewQNum}`
+                }
+              >
+                {previewMeta?.paperLabel
+                  ? `${previewMeta.paperLabel}${previewMeta.seriesTag ? ` · ${previewMeta.seriesTag}` : ''} · Q${previewQNum}`
+                  : `Q${previewQNum}`}
               </span>
-              <span className="text-[var(--ink-caption)] hidden sm:inline shrink-0">/</span>
-              <div className="hidden sm:flex items-center gap-2 text-xs min-w-0 flex-1 overflow-hidden">
-                <span className="px-2 py-0.5 rounded bg-[var(--bg-inset)] text-[var(--ink-secondary)] border border-[var(--border-hairline)] font-mono tabular-nums font-semibold shrink-0 whitespace-nowrap">
-                  {activePreviewQuestion.marks} marks
-                </span>
-                {activePreviewQuestion.calculator_allowed === false && (
-                  <span className="px-2 py-0.5 rounded bg-rose-50 text-rose-700 border border-rose-200 dark:bg-rose-500/20 dark:text-rose-300 dark:border-rose-500/30 font-semibold shrink-0 whitespace-nowrap">
-                    Non-Calc
-                  </span>
-                )}
+
+              {/* Calculator Pill */}
+              {previewMeta && (
                 <span
-                  className="text-[var(--ink-secondary)] font-medium min-w-0 flex-1 truncate hidden xl:block"
-                  title={`${activePreviewQuestion.topic} / ${activePreviewQuestion.subtopic}`}
+                  className={`hidden sm:inline-flex px-1.5 sm:px-2 py-0.5 rounded text-[10px] sm:text-[10.5px] font-mono font-semibold border shrink-0 whitespace-nowrap transition-colors ${
+                    previewMeta.isNonCalc
+                      ? 'bg-rose-50 dark:bg-rose-500/15 text-rose-700 dark:text-rose-300 border-rose-200 dark:border-rose-500/30'
+                      : 'bg-emerald-50 dark:bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-500/30'
+                  }`}
+                  title={previewMeta.isNonCalc ? 'Non-Calculator Paper (Cambridge 0580 P1 & P2 2025+)' : 'Calculator Permitted'}
                 >
-                  {activePreviewQuestion.topic} / {activePreviewQuestion.subtopic}
+                  {previewMeta.isNonCalc ? 'Non-Calc' : 'Calc'}
                 </span>
-              </div>
+              )}
+
+              {/* Tier Badge */}
+              {previewMeta?.tier && (
+                <span className="hidden md:inline-flex px-1.5 py-0.5 rounded text-[10px] font-semibold uppercase tracking-wider bg-[var(--bg-inset)] text-[var(--ink-secondary)] border border-[var(--border-hairline)] shrink-0 whitespace-nowrap capitalize">
+                  {previewMeta.tier}
+                </span>
+              )}
+
+              {/* Marks Badge */}
+              <span className="hidden sm:inline-flex font-mono tabular-nums px-1.5 py-0.5 rounded bg-[var(--bg-inset)] border border-[var(--border-hairline)] text-[var(--ink-primary)] text-[11px] sm:text-xs font-semibold shrink-0 whitespace-nowrap">
+                {activePreviewQuestion.marks ?? activePreviewQuestion.total_marks ?? 1}m
+              </span>
+
+              {/* Topic / Subtopic */}
+              <span
+                className="text-xs text-[var(--ink-secondary)] font-medium min-w-0 flex-1 truncate hidden 2xl:block"
+                title={`${activePreviewQuestion.topic} / ${activePreviewQuestion.subtopic}`}
+              >
+                {activePreviewQuestion.topic} / {activePreviewQuestion.subtopic}
+              </span>
             </div>
           ) : (
             <span className="text-xs text-[var(--ink-muted)] truncate">
@@ -1883,11 +1925,7 @@ export const TestMakerPage: React.FC<TestMakerPageProps> = ({
                 >
                   <ImageCanvas
                     src={resolveQuestionImageUrl(activePreviewQuestion)}
-                    title={`Question ${
-                      activePreviewQuestion.question_number ??
-                      activePreviewQuestion.questionNumber ??
-                      '1'
-                    }`}
+                    title={`Question ${previewQNum}`}
                     badgeText={`${activePreviewQuestion.marks}m`}
                     badgeColor={
                       activeSubject === 'mathematics'
@@ -1903,6 +1941,11 @@ export const TestMakerPage: React.FC<TestMakerPageProps> = ({
                     placeholderMessage="Question crop image is loading or not indexed."
                     enableAnnotation={true}
                     questionId={activePreviewQuestion.id}
+                    paperCitation={
+                      previewMeta?.paperLabel
+                        ? `${previewMeta.paperLabel}${previewMeta.seriesTag ? ` · ${previewMeta.seriesTag}` : ''} · Q${previewQNum}`
+                        : undefined
+                    }
                   />
                 </div>
               )}
@@ -1930,11 +1973,7 @@ export const TestMakerPage: React.FC<TestMakerPageProps> = ({
                   ) : (
                     <ImageCanvas
                       src={resolveMarkSchemeImageUrl(activePreviewQuestion)}
-                      title={`Mark Scheme: Q${
-                        activePreviewQuestion.question_number ??
-                        activePreviewQuestion.questionNumber ??
-                        '1'
-                      }`}
+                      title={`Mark Scheme: Q${previewQNum}`}
                       badgeText="Answers"
                       badgeColor="emerald"
                       activeSubject={activeSubject}
@@ -1942,6 +1981,11 @@ export const TestMakerPage: React.FC<TestMakerPageProps> = ({
                       placeholderMessage="Official mark scheme slice not indexed for this item."
                       enableAnnotation={true}
                       questionId={`${activePreviewQuestion.id}-ms`}
+                      paperCitation={
+                        previewMeta?.paperLabel
+                          ? `${previewMeta.paperLabel}${previewMeta.seriesTag ? ` · ${previewMeta.seriesTag}` : ''} · Q${previewQNum}`
+                          : undefined
+                      }
                     />
                   )}
                 </div>
@@ -2313,11 +2357,8 @@ export const TestMakerPage: React.FC<TestMakerPageProps> = ({
                   ? 'border-b-2 border-b-[var(--subject-accent)] ring-1 ring-[var(--subject-border)]'
                   : 'border-t-2 border-t-[var(--subject-accent)] ring-1 ring-[var(--subject-border)]'
                 : '';
-              const qNum =
-                q.question_number ??
-                q.questionNumber ??
-                (q.id ? q.id.split('_').pop()?.replace(/^q/i, '') : '') ??
-                String(idx + 1);
+              const meta = getCambridgeMetadata(q);
+              const qNum = formatQuestionNumber(q);
 
               return (
                 <div
@@ -2357,20 +2398,37 @@ export const TestMakerPage: React.FC<TestMakerPageProps> = ({
                       {idx + 1}
                     </span>
                     <div className="min-w-0 flex-1">
-                      <div className="flex items-center gap-1.5">
+                      <div className="flex items-center gap-1.5 flex-wrap">
                         <span className="font-mono tabular-nums font-bold text-xs text-[var(--subject-accent)] shrink-0">
                           Q{qNum}
                         </span>
                         <span className="font-mono tabular-nums text-[10px] font-semibold px-1.5 py-0.5 rounded bg-[var(--bg-inset)] text-[var(--ink-secondary)] border border-[var(--border-hairline)] shrink-0">
-                          {q.marks}m
+                          {q.marks ?? q.total_marks ?? 1}m
                         </span>
-                        {q.paper && (
-                          <span className="text-[10px] font-mono tabular-nums px-1.5 py-0.5 rounded bg-[var(--bg-inset)] text-[var(--ink-secondary)] border border-[var(--border-hairline)] shrink-0">
-                            P{q.paper}
+                        {meta.isNonCalc && (
+                          <span className="text-[9px] font-semibold px-1.5 py-0.5 rounded bg-rose-50 text-rose-700 border border-rose-200 dark:bg-rose-500/20 dark:text-rose-300 dark:border-rose-500/30 shrink-0">
+                            Non-Calc
                           </span>
                         )}
                       </div>
-                      <p className="text-[10px] text-[var(--ink-muted)] truncate mt-0.5">
+                      <div className="flex items-center gap-1 text-[10px] tabular-nums text-[var(--ink-muted)] mt-0.5 truncate">
+                        <span className="font-mono font-semibold text-[var(--ink-secondary)]">
+                          {meta.paperLabel}
+                        </span>
+                        {meta.seriesTag && (
+                          <>
+                            <span className="text-[var(--ink-caption)]">·</span>
+                            <span className="font-mono">{meta.seriesTag}</span>
+                          </>
+                        )}
+                        {meta.year && meta.seriesTag !== String(meta.year) && (
+                          <span className="text-[var(--ink-caption)]">({meta.year})</span>
+                        )}
+                      </div>
+                      <p
+                        className="text-[10px] text-[var(--ink-muted)] truncate mt-0.5"
+                        title={q.subtopic || q.topic}
+                      >
                         {q.subtopic || q.topic}
                       </p>
                     </div>
