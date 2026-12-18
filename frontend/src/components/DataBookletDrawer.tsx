@@ -327,7 +327,7 @@ export const DataBookletDrawer: React.FC<DataBookletDrawerProps> = ({
             </div>
           </div>
 
-          {/* 4-Subject Switcher */}
+          {/* 5-Subject Switcher */}
           <div className="flex items-center bg-[var(--bg-inset)] p-0.5 rounded-lg text-xs w-full gap-0.5 border border-[var(--border-hairline)]">
             <button
               type="button"

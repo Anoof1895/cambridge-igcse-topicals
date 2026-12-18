@@ -1,9 +1,10 @@
 /**
- * Official Cambridge IGCSE 4-Subject Canonical Specification Taxonomy:
+ * Official Cambridge IGCSE 5-Subject Canonical Specification Taxonomy:
  * - Mathematics (0580)
  * - Physics (0625)
  * - Chemistry (0620)
  * - Biology (0610)
+ * - Computer Science (0478)
  */
 
 import { Subject, SubjectCode, subjectSlugToCode } from '../types';

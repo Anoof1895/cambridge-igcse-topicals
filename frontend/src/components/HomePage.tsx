@@ -479,7 +479,7 @@ export const HomePage: React.FC<HomePageProps> = ({
                 Engineered for Cambridge IGCSE
               </h2>
               <p className="text-[13px] text-[var(--ink-muted)] mt-0.5">
-                Rigorous syllabus alignment and distraction-free study workflows across all 4 subjects
+                Rigorous syllabus alignment and distraction-free study workflows across all 5 subjects
               </p>
             </div>
           </div>

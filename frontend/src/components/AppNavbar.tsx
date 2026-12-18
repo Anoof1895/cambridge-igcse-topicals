@@ -221,7 +221,8 @@ export const AppNavbar: React.FC<AppNavbarProps> = ({
 
   const currentSubjectInfo = subjectList.find((s) => s.subject === activeSubject) || subjectList[0];
   const resolvedTotalQuestions = totalQuestions > 0 ? totalQuestions : currentSubjectInfo.count;
-  const grandTotalQuestions = resolvedMathCount + resolvedPhysCount + resolvedChemCount + resolvedBioCount;
+  const grandTotalQuestions =
+    resolvedMathCount + resolvedPhysCount + resolvedChemCount + resolvedBioCount + resolvedCsCount;
 
   const activeRuleColor = currentView === 'home' ? 'var(--ink-primary)' : 'var(--subject-accent)';
 
