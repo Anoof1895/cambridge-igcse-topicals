@@ -746,6 +746,7 @@ function getSubjectFormalTitle(qSample?: QuestionItem): { code: string; name: st
   if (subj === 'physics' || qSample.subject === '0625') return { code: '0625', name: 'PHYSICS' };
   if (subj === 'chemistry' || qSample.subject === '0620') return { code: '0620', name: 'CHEMISTRY' };
   if (subj === 'biology' || qSample.subject === '0610') return { code: '0610', name: 'BIOLOGY' };
+  if (subj === 'computer-science' || qSample.subject === '0478') return { code: '0478', name: 'COMPUTER SCIENCE' };
   return { code: '0580', name: 'MATHEMATICS' };
 }
 
@@ -812,11 +813,12 @@ export async function generateQuestionPaperPDF({
   const sampleQ = questions[0];
   const { code: subjectCode, name: subjectName } = getSubjectFormalTitle(sampleQ);
   const isMath = subjectCode === '0580';
+  const isCS = subjectCode === '0478';
 
-  // Check calculator restrictions
+  // Check calculator restrictions (0478 Computer Science is strictly Non-Calculator across all papers)
   const hasNonCalcQuestions = questions.some((q) => q.calculator_allowed === false);
   const allNonCalc = questions.every((q) => q.calculator_allowed === false);
-  const isNonCalculatorExam = isMath && (allNonCalc || hasNonCalcQuestions);
+  const isNonCalculatorExam = isCS || (isMath && (allNonCalc || hasNonCalcQuestions));
 
   // Compute duration
   const isMcqOnly = questions.length > 0 && questions.every((q) => q.is_mcq);

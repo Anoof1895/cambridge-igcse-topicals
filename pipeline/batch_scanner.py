@@ -182,6 +182,11 @@ def parse_cambridge_filename(filepath: str) -> Optional[Dict[str, Any]]:
         else:
             syllabus_era = "2019-2024"
             calculator_allowed = True
+    elif subject == "0478":
+        # 0478 Computer Science: untiered Paper 1 & Paper 2, no calculators permitted
+        tier = "extended"
+        syllabus_era = "2023-2028"
+        calculator_allowed = False
     else:
         # Sciences: 0625 Physics, 0620 Chemistry, 0610 Biology
         # P1, P3 = Core; P2, P4 = Extended; P5, P6 = Practical
@@ -259,7 +264,13 @@ def discover_paper_pairs(
         # Restrict discovery strictly to subject-specific platform scope:
         # Maths (0580) & Physics (0625): 2019 <= year <= 2026
         # Chemistry (0620) & Biology (0610): 2021 <= year <= 2026
-        min_year = 2019 if subject_code in ("0580", "0625") else 2021
+        # Computer Science (0478): 2023 <= year <= 2026 (2023-2028 syllabus)
+        if subject_code == "0478":
+            min_year = 2023
+        elif subject_code in ("0580", "0625"):
+            min_year = 2019
+        else:
+            min_year = 2021
         if not (min_year <= meta["year"] <= 2026):
             continue
 
@@ -315,10 +326,12 @@ def process_subject(
     from pipeline.extract_physics import extract_physics_paper
     from pipeline.extract_chemistry import extract_chemistry_paper
     from pipeline.extract_biology import extract_biology_paper
+    from pipeline.extract_cs import extract_cs_paper
     from pipeline.ms_matcher_math import match_math_mark_scheme
     from pipeline.ms_matcher_physics import match_physics_mark_scheme
     from pipeline.ms_matcher_chemistry import match_chemistry_mark_scheme
     from pipeline.ms_matcher_biology import match_biology_mark_scheme
+    from pipeline.ms_matcher_cs import match_cs_mark_scheme
 
     print(f"\n=======================================================")
     print(f"Cambridge IGCSE Batch Ingestion: Subject {subject_code}")
@@ -352,6 +365,8 @@ def process_subject(
             questions = extract_chemistry_paper(qp_path, output_dir=output_q_dir)
         elif subject_code == "0610":
             questions = extract_biology_paper(qp_path, output_dir=output_q_dir)
+        elif subject_code == "0478":
+            questions = extract_cs_paper(qp_path, output_dir=output_q_dir)
         else:
             questions = extract_physics_paper(qp_path, output_dir=output_q_dir)
 
@@ -368,19 +383,26 @@ def process_subject(
                     ms_crops, mcq_answers = match_chemistry_mark_scheme(ms_path, output_dir=output_ms_dir)
                 elif subject_code == "0610":
                     ms_crops, mcq_answers = match_biology_mark_scheme(ms_path, output_dir=output_ms_dir)
+                elif subject_code == "0478":
+                    ms_crops, mcq_answers = match_cs_mark_scheme(ms_path, output_dir=output_ms_dir)
             except Exception as e:
                 print(f"\n[WARNING] Error matching MS {ms_path}: {e}")
 
         # 3. Update questions with mark scheme info and MCQ keys
         for q in questions:
             q_num = q["question_number"]
-            # If MCQ answers were parsed, attach correct_answer
-            if q.get("is_mcq") and q_num in mcq_answers:
-                q["correct_answer"] = mcq_answers[q_num]
-
-            # Ensure mark_scheme_image_url references the best available crop
             q_key = q["id"].split("_")[-1]
             parent_key = f"q{q_num:02d}"
+            # If MCQ answers were parsed, attach correct_answer (supports subpart keys e.g. 'q01a' and integer keys)
+            if q.get("is_mcq"):
+                if q_key in mcq_answers:
+                    q["correct_answer"] = mcq_answers[q_key]
+                elif parent_key in mcq_answers:
+                    q["correct_answer"] = mcq_answers[parent_key]
+                elif q_num in mcq_answers:
+                    q["correct_answer"] = mcq_answers[q_num]
+
+            # Ensure mark_scheme_image_url references the best available crop
             if q_key in ms_crops:
                 q["mark_scheme_image_url"] = f"/output/{subject_code}/mark_schemes/{os.path.basename(ms_crops[q_key])}"
             elif parent_key in ms_crops:
@@ -399,6 +421,8 @@ def process_subject(
         dataset_filename = "dataset_chemistry.json"
     elif subject_code == "0610":
         dataset_filename = "dataset_biology.json"
+    elif subject_code == "0478":
+        dataset_filename = "dataset_cs.json"
     else:
         dataset_filename = f"dataset_{subject_code}.json"
     root_dataset_path = dataset_filename
@@ -415,7 +439,11 @@ def process_subject(
                 q for q in existing_questions
                 if q.get("id") not in new_ids
                 and q.get("id", "").rsplit("_", 1)[0] not in new_papers
-                and (year_filter is None or q.get("year") != year_filter)
+                and (
+                    year_filter is None
+                    or q.get("year") != year_filter
+                    or (series_filter is not None and q.get("series") != series_filter)
+                )
             ]
             final_questions = preserved + extracted_questions
         except Exception:
@@ -482,7 +510,7 @@ def process_subject(
 
 def main():
     parser = argparse.ArgumentParser(description="Cambridge IGCSE Batch Past Paper Ingestion Scanner")
-    parser.add_argument("--subject", choices=["0580", "0625", "0620", "0610", "all"], default="all", help="Subject code to process")
+    parser.add_argument("--subject", choices=["0580", "0625", "0620", "0610", "0478", "all"], default="all", help="Subject code to process")
     parser.add_argument("--year", default="all", help="Year to filter (e.g. '2026', '2025', or 'all')")
     parser.add_argument("--series", choices=["m", "s", "w", "all"], default="all", help="Series/season filter ('m'=Feb/Mar, 's'=May/Jun, 'w'=Oct/Nov, 'all')")
     parser.add_argument("--raw_dir", default="raw_papers", help="Directory containing raw past papers")
@@ -493,7 +521,7 @@ def main():
 
     args = parser.parse_args()
 
-    all_subjects = ["0580", "0625", "0620", "0610"]
+    all_subjects = ["0580", "0625", "0620", "0610", "0478"]
     if args.all:
         year_filter = None
         series_filter = None

@@ -114,12 +114,17 @@ export const SplitViewer: React.FC<SplitViewerProps> = ({
           (pqId && q.parent_question_id === pqId);
         return samePaper && sameParent;
       })
-      .sort((a, b) =>
-        (a.questionNumber || '').localeCompare(b.questionNumber || '', undefined, {
+      .sort((a, b) => {
+        const qCmp = (a.questionNumber || '').localeCompare(b.questionNumber || '', undefined, {
           numeric: true,
           sensitivity: 'base',
-        })
-      );
+        });
+        if (qCmp !== 0) return qCmp;
+        return (a.subPart || a.subpart || '').localeCompare(b.subPart || b.subpart || '', undefined, {
+          numeric: true,
+          sensitivity: 'base',
+        });
+      });
   }, [question, allQuestions]);
 
   const activeSubject = getQuestionSubject(question);

@@ -87,6 +87,7 @@ export const TopBar: React.FC<TopBarProps> = ({
       if (filters.subject === '0580') return 'mathematics';
       if (filters.subject === '0625') return 'physics';
       if (filters.subject === '0610') return 'biology';
+      if (filters.subject === '0478') return 'computer-science';
       return 'chemistry';
     }
     return getQuestionSubject(allQuestions?.[0]);
@@ -94,6 +95,7 @@ export const TopBar: React.FC<TopBarProps> = ({
 
   const subjectTheme = getCanonicalSubjectTheme(activeSubject);
   const isMath = activeSubject === 'mathematics';
+  const isCS = activeSubject === 'computer-science';
 
   const activeSegBtnClass = 'bg-[var(--action-primary-bg)] text-[var(--action-primary-fg)] font-semibold';
 
@@ -122,6 +124,13 @@ export const TopBar: React.FC<TopBarProps> = ({
       ];
     }
 
+    if (isCS) {
+      return [
+        { value: 'paper1', label: 'Paper 1 (Computer Systems)', count: counts.get('paper1') },
+        { value: 'paper2', label: 'Paper 2 (Algorithms & Logic)', count: counts.get('paper2') },
+      ];
+    }
+
     return [
       { value: 'paper1', label: 'Paper 1 (Core MCQ)', count: counts.get('paper1') },
       { value: 'paper2', label: 'Paper 2 (Extended MCQ)', count: counts.get('paper2') },
@@ -129,7 +138,7 @@ export const TopBar: React.FC<TopBarProps> = ({
       { value: 'paper4', label: 'Paper 4 (Extended Theory)', count: counts.get('paper4') },
       { value: 'paper6', label: 'Paper 6 (ATP)', count: counts.get('paper6') },
     ];
-  }, [allQuestions, isMath]);
+  }, [allQuestions, isMath, isCS]);
 
   const yearOptions: FilterOption[] = useMemo(() => {
     const counts = new Map<string, number>();
@@ -180,27 +189,27 @@ export const TopBar: React.FC<TopBarProps> = ({
     if (filters.selectedSubtopics.length > 0) count++;
     if (filters.selectedYears.length > 0) count++;
     if (filters.selectedSeries.length > 0) count++;
-    if (filters.selectedTier && filters.selectedTier !== 'extended') count++;
+    if (!isCS && filters.selectedTier && filters.selectedTier !== 'extended') count++;
     if (filters.variant && filters.variant !== 'all') count++;
-    if (filters.syllabusEra && filters.syllabusEra !== 'all') count++;
-    if (filters.hideObsolete === false) count++;
+    if (isMath && filters.syllabusEra && filters.syllabusEra !== 'all') count++;
+    if (!isCS && filters.hideObsolete === false) count++;
     if (filters.statusFilter !== 'all') count++;
     if (filters.questionType !== 'all') count++;
     if (filters.bookmarkedOnly) count++;
     if (filters.searchQuery.trim().length > 0) count++;
     return count;
-  }, [filters]);
+  }, [filters, isCS, isMath]);
 
   const activeSecondaryCount = useMemo(() => {
     let count = 0;
     if (filters.selectedYears.length > 0) count++;
     if (filters.selectedSeries.length > 0) count++;
-    if (filters.selectedTier && filters.selectedTier !== 'extended') count++;
+    if (!isCS && filters.selectedTier && filters.selectedTier !== 'extended') count++;
     if (filters.variant && filters.variant !== 'all') count++;
     if (filters.statusFilter !== 'all') count++;
-    if (filters.hideObsolete === false) count++;
+    if (!isCS && filters.hideObsolete === false) count++;
     return count;
-  }, [filters.selectedYears, filters.selectedSeries, filters.selectedTier, filters.variant, filters.statusFilter, filters.hideObsolete]);
+  }, [filters.selectedYears, filters.selectedSeries, filters.selectedTier, filters.variant, filters.statusFilter, filters.hideObsolete, isCS]);
 
   const toggleYear = (yStr: string) => {
     const current = filters.selectedYears;
@@ -295,6 +304,7 @@ export const TopBar: React.FC<TopBarProps> = ({
               </div>
             )}
 
+            {!isCS && (
             <button
               type="button"
               onClick={() => onFilterChange({ hideObsolete: !hideObsoleteActive })}
@@ -317,6 +327,7 @@ export const TopBar: React.FC<TopBarProps> = ({
                 </>
               )}
             </button>
+            )}
 
             <FilterMultiSelect
               labelSingular="Paper"
@@ -400,7 +411,8 @@ export const TopBar: React.FC<TopBarProps> = ({
                     )}
                   </div>
 
-                  {/* Tier Selector */}
+                  {/* Tier Selector (hidden for untiered 0478 Computer Science) */}
+                  {!isCS && (
                   <div>
                     <label className="text-[10px] font-bold uppercase tracking-wider text-[var(--ink-muted)] flex items-center gap-1 mb-1.5">
                       <Award className={`w-3 h-3 ${subjectTheme.textClass}`} />
@@ -426,6 +438,7 @@ export const TopBar: React.FC<TopBarProps> = ({
                       })}
                     </div>
                   </div>
+                  )}
 
                   {/* Paper Variant Selector */}
                   <div>
@@ -800,6 +813,7 @@ export const TopBar: React.FC<TopBarProps> = ({
                 </div>
               )}
 
+              {!isCS && (
               <div>
                 <label className="text-[11px] font-bold uppercase tracking-wider text-[var(--ink-muted)] block mb-1.5">
                   Removed Syllabus Content
@@ -817,7 +831,9 @@ export const TopBar: React.FC<TopBarProps> = ({
                   <span className="font-mono font-bold">{hideObsoleteActive ? 'ON' : 'OFF'}</span>
                 </button>
               </div>
+              )}
 
+              {!isCS && (
               <div>
                 <label className="text-[11px] font-bold uppercase tracking-wider text-[var(--ink-muted)] block mb-1.5">
                   Cambridge Tier
@@ -839,6 +855,7 @@ export const TopBar: React.FC<TopBarProps> = ({
                   ))}
                 </div>
               </div>
+              )}
 
               <div>
                 <label className="text-[11px] font-bold uppercase tracking-wider text-[var(--ink-muted)] block mb-1.5">

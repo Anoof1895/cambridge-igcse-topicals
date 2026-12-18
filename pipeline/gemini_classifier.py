@@ -50,6 +50,7 @@ from pipeline.syllabus import (
     PHYSICS_0625_TAXONOMY,
     CHEMISTRY_0620_TAXONOMY,
     BIOLOGY_0610_TAXONOMY,
+    CS_0478_TAXONOMY,
     is_question_obsolete,
     is_physics_question_obsolete,
 )
@@ -158,6 +159,14 @@ class PDFTextCache:
         self.qp_map: Dict[str, str] = {}
         self._build_qp_map()
         self.paper_questions: Dict[str, Dict[int, str]] = {}
+        self.cs_subpart_texts: Dict[str, str] = {}
+        cs_cache_path = os.path.join(os.path.dirname(__file__), "cs_subpart_texts.json")
+        if os.path.exists(cs_cache_path):
+            try:
+                with open(cs_cache_path, "r", encoding="utf-8") as f:
+                    self.cs_subpart_texts = json.load(f)
+            except Exception:
+                self.cs_subpart_texts = {}
 
     def _build_qp_map(self):
         for p in Path(self.raw_dir).rglob("*.pdf"):
@@ -192,12 +201,18 @@ class PDFTextCache:
                     clean_txt = re.sub(r"[\x00-\x08\x0b-\x1f]", " ", raw_txt).strip()
                     if b[1] < 40.0 or b[1] > page.rect.height - 40.0:
                         continue
-                    if re.search(r"UCLES|Cambridge|0625/|0580/|0620/|0610/|\[Turn\s+over\]", clean_txt):
+                    if re.search(r"UCLES|Cambridge|0625/|0580/|0620/|0610/|0478/|\[Turn\s+over\]", clean_txt):
                         continue
 
                     # Split text blocks that contain question headers
+                    # For 0478 Computer Science, only accept true left-margin blocks (x0 < 58)
+                    # to avoid misinterpreting pseudocode line numbers ('01', '02', ...) as questions.
+                    if paper_id.startswith("0478_") and b[0] >= 58.0:
+                        if cur_q is not None:
+                            q_dict.setdefault(cur_q, []).append(clean_txt)
+                        continue
                     parts = re.split(
-                        r"(?:^|\n|\s{2,})(\d{1,2})\s+(?=[A-Z]|The\b|A\b|An\b|Which\b|What\b|Why\b|How\b|State\b|Define\b|Describe\b|Explain\b|Calculate\b|Give\b|Fig|\()",
+                        r"(?:^|\n|\s{2,})([1-9]\d?)\s+(?=[A-Z]|The\b|A\b|An\b|Which\b|What\b|Why\b|How\b|State\b|Define\b|Describe\b|Explain\b|Calculate\b|Give\b|Tick\b|Complete\b|Consider\b|Draw\b|Identify\b|Outline\b|Write\b|Fig|\()",
                         clean_txt
                     )
                     if len(parts) > 1:
@@ -220,11 +235,14 @@ class PDFTextCache:
         return res
 
     def extract_text(self, q: Dict[str, Any]) -> str:
-        """Extracts the question's text from the PDF."""
+        """Extracts the question's text from the PDF (or exact subpart cache for 0478)."""
         if q.get("text") and len(q["text"].strip()) > 20:
             return q["text"].strip()
 
         qid = q["id"]
+        if qid in self.cs_subpart_texts and len(self.cs_subpart_texts[qid].strip()) > 10:
+            return self.cs_subpart_texts[qid].strip()
+
         parts = qid.split("_")
         paper_id = "_".join(parts[:-1])
         q_num = q.get("question_number", 1)
@@ -463,6 +481,13 @@ SUBJECT_REMOVALS_PROMPT: Dict[str, str] = {
         "Topics: 1. Number | 2. Algebra and graphs | 3. Coordinate geometry | 4. Geometry | 5. Mensuration | 6. Trigonometry | 7. Transformations and vectors | 8. Probability | 9. Statistics.\n\n"
         "Obsolete Flagging Criteria (mark 'obsolete': true and provide concise 'obsolete_reason' for 2019 papers):\n"
         "- Matrices and matrix transformations: Matrix multiplication, matrix arithmetic, inverse matrices, determinants, 2x2 matrix transformations"
+    ),
+    "0478": (
+        "Official Cambridge IGCSE Computer Science (0478) 2023-2028 Syllabus Specification:\n"
+        "Paper 1 (Computer Systems) tests Topics 1-6: 1. Data representation | 2. Data transmission | 3. Hardware | 4. Software | 5. The internet and its uses | 6. Automated and emerging technologies.\n"
+        "Paper 2 (Algorithms, Programming and Logic) tests Topics 7-10: 7. Algorithm design and problem-solving | 8. Programming | 9. Databases | 10. Boolean logic.\n"
+        "Classify Paper 1 questions strictly into Topics 1-6, and Paper 2 questions strictly into Topics 7-10 (note: the 15-mark scenario question at the end of Paper 2 typically spans '7. Algorithm design and problem-solving' / '8. Programming', so include 1-3 relevant subtopics such as 'Arrays', 'Programming concepts', 'Finding errors and writing algorithms').\n\n"
+        "Obsolete Flagging Criteria: All 2023-2026 Computer Science (0478) papers are 100% current under the 2023-2028 syllabus — always set 'obsolete': false."
     ),
 }
 
@@ -731,7 +756,7 @@ def run_classifier(
     pdf_cache = PDFTextCache()
     print(f"Discovered {len(pdf_cache.qp_map)} Question Paper PDFs.")
 
-    subjects_to_run = ["0580", "0625", "0620", "0610"] if subject == "all" else [subject]
+    subjects_to_run = ["0580", "0625", "0620", "0610", "0478"] if subject == "all" else [subject]
 
     for subj in subjects_to_run:
         subj_cache_file = get_subject_cache_file(subj)
@@ -750,6 +775,9 @@ def run_classifier(
         elif subj == "0610":
             dataset_file = "dataset_biology.json"
             taxonomy = BIOLOGY_0610_TAXONOMY
+        elif subj == "0478":
+            dataset_file = "dataset_cs.json"
+            taxonomy = CS_0478_TAXONOMY
         else:
             continue
 
@@ -880,7 +908,7 @@ def run_classifier(
 
 def main():
     parser = argparse.ArgumentParser(description="Cambridge IGCSE Batch Question Topic/Subtopic Classifier via Gemini")
-    parser.add_argument("--subject", choices=["0580", "0625", "0620", "0610", "all"], default="all", help="Subject to classify")
+    parser.add_argument("--subject", choices=["0580", "0625", "0620", "0610", "0478", "all"], default="all", help="Subject to classify")
     parser.add_argument("--model", default=DEFAULT_MODEL, help="Gemini model (default: gemini-3.8-flash, with fallback to gemini-3.5-flash-lite, gemini-3.1-flash-lite)")
     parser.add_argument("--batch-size", type=int, default=40, help="Questions per Gemini request (default 40)")
     parser.add_argument("--limit", type=int, default=None, help="Optional max questions to process")

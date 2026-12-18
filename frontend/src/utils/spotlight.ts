@@ -94,6 +94,28 @@ export const SUBJECT_SPOTLIGHT_PRESETS: Record<string, SpotlightPreset> = {
     borderGlowColor: 'rgba(21, 128, 61, 0.3)',
     ambientGlowColor: 'rgba(21, 128, 61, 0.06)',
   },
+
+  // 0478 Computer Science — Teal #0F766E (rgb(15, 118, 110))
+  '0478': {
+    spotlightColor: 'rgba(15, 118, 110, 0.08)',
+    borderGlowColor: 'rgba(15, 118, 110, 0.3)',
+    ambientGlowColor: 'rgba(15, 118, 110, 0.06)',
+  },
+  'computer-science': {
+    spotlightColor: 'rgba(15, 118, 110, 0.08)',
+    borderGlowColor: 'rgba(15, 118, 110, 0.3)',
+    ambientGlowColor: 'rgba(15, 118, 110, 0.06)',
+  },
+  cs: {
+    spotlightColor: 'rgba(15, 118, 110, 0.08)',
+    borderGlowColor: 'rgba(15, 118, 110, 0.3)',
+    ambientGlowColor: 'rgba(15, 118, 110, 0.06)',
+  },
+  teal: {
+    spotlightColor: 'rgba(15, 118, 110, 0.08)',
+    borderGlowColor: 'rgba(15, 118, 110, 0.3)',
+    ambientGlowColor: 'rgba(15, 118, 110, 0.06)',
+  },
 };
 
 export function getSubjectSpotlightPreset(key?: string): SpotlightPreset {

@@ -65,6 +65,18 @@ export const SUBJECT_THEME_TOKENS: Record<SubjectCode, SubjectThemeToken> = {
     darkBg: 'rgba(34, 197, 94, 0.16)',
     darkBorder: 'rgba(74, 222, 128, 0.35)',
   },
+  '0478': {
+    code: '0478',
+    name: 'Computer Science',
+    accent: '#0F766E',
+    accentRgb: '15, 118, 110',
+    darkAccent: '#2DD4BF',
+    darkAccentRgb: '45, 212, 191',
+    bg: '#F0FDFA',
+    border: '#99F6E4',
+    darkBg: 'rgba(20, 184, 166, 0.16)',
+    darkBorder: 'rgba(45, 212, 191, 0.35)',
+  },
 };
 
 export function applySubjectThemeVariables(
@@ -127,7 +139,7 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   const [subjectCode, setSubjectCodeState] = useState<SubjectCode>(() => {
     try {
       const saved = localStorage.getItem('active_subject_code');
-      if (saved === '0580' || saved === '0625' || saved === '0620' || saved === '0610') {
+      if (saved === '0580' || saved === '0625' || saved === '0620' || saved === '0610' || saved === '0478') {
         return saved;
       }
     } catch {

@@ -9,6 +9,7 @@ import {
   Zap,
   Sigma,
   Dna,
+  Cpu,
   Calculator,
   Grid,
   LayoutList
@@ -30,6 +31,7 @@ import { PhysicsConstants } from './reference/PhysicsConstants';
 import { CircuitSymbols } from './reference/CircuitSymbols';
 import { ChemistryReference } from './reference/ChemistryReference';
 import { BiologyReference } from './reference/BiologyReference';
+import { CSReference, CSReferenceTab } from './reference/CSReference';
 
 interface DataBookletDrawerProps {
   isOpen: boolean;
@@ -80,6 +82,7 @@ export const DataBookletDrawer: React.FC<DataBookletDrawerProps> = ({
   const [physicsTab, setPhysicsTab] = useState<PhysicsTab>('equations');
   const [chemistryTab, setChemistryTab] = useState<ChemistryTab>('periodic_table');
   const [biologyTab, setBiologyTab] = useState<BiologyTab>('food_tests');
+  const [csTab, setCsTab] = useState<CSReferenceTab>('pseudocode');
   const [mathSection, setMathSection] = useState<'all' | 'Mensuration' | 'Algebra' | 'Trigonometry' | 'Statistics'>('all');
   const [searchQuery, setSearchQuery] = useState('');
   const [copiedId, setCopiedId] = useState<string | null>(null);
@@ -271,6 +274,7 @@ export const DataBookletDrawer: React.FC<DataBookletDrawerProps> = ({
   const physTheme = getCanonicalSubjectTheme('physics');
   const chemTheme = getCanonicalSubjectTheme('chemistry');
   const bioTheme = getCanonicalSubjectTheme('biology');
+  const csTheme = getCanonicalSubjectTheme('computer-science');
   const subjectCode = drawerSubjectTheme.code;
 
   return (
@@ -385,6 +389,21 @@ export const DataBookletDrawer: React.FC<DataBookletDrawerProps> = ({
               <Dna className="w-3.5 h-3.5 shrink-0" />
               <span className="truncate">Bio</span>
             </button>
+            <button
+              type="button"
+              onClick={() => {
+                setSubject('computer-science');
+                setCsTab('pseudocode');
+              }}
+              className={`flex-1 flex items-center justify-center gap-1.5 py-1.5 px-1 rounded-md font-semibold transition-colors truncate ${
+                subject === 'computer-science'
+                  ? 'bg-[var(--action-primary-bg)] text-[var(--action-primary-fg)]'
+                  : 'text-[var(--ink-muted)] hover:text-[var(--ink-primary)]'
+              }`}
+            >
+              <Cpu className="w-3.5 h-3.5 shrink-0" />
+              <span className="truncate">CS</span>
+            </button>
           </div>
 
           {/* Search Bar */}
@@ -399,6 +418,8 @@ export const DataBookletDrawer: React.FC<DataBookletDrawerProps> = ({
                   ? 'Search 0625 equations, constants, circuit symbols...'
                   : subject === 'chemistry'
                   ? 'Search 0620 elements, anion/cation tests, flame tests...'
+                  : subject === 'computer-science'
+                  ? 'Search 0478 pseudocode, logic gates, SQL, flowcharts...'
                   : 'Search 0610 food tests, magnification, conversion factors...'
               }
               value={searchQuery}
@@ -494,6 +515,42 @@ export const DataBookletDrawer: React.FC<DataBookletDrawerProps> = ({
                   }`}
                 >
                   Qualitative Analysis Notes
+                </button>
+              </div>
+            ) : subject === 'computer-science' ? (
+              <div className="grid grid-cols-3 gap-1 w-full text-xs">
+                <button
+                  type="button"
+                  onClick={() => setCsTab('pseudocode')}
+                  className={`py-1.5 px-1 rounded-md font-semibold text-center truncate transition-colors border ${
+                    csTab === 'pseudocode'
+                      ? csTheme.badgeClass
+                      : 'text-[var(--ink-muted)] hover:bg-[var(--bg-inset)] border-transparent'
+                  }`}
+                >
+                  Pseudocode
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setCsTab('logic_gates')}
+                  className={`py-1.5 px-1 rounded-md font-semibold text-center truncate transition-colors border ${
+                    csTab === 'logic_gates'
+                      ? csTheme.badgeClass
+                      : 'text-[var(--ink-muted)] hover:bg-[var(--bg-inset)] border-transparent'
+                  }`}
+                >
+                  Logic Gates
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setCsTab('sql_flowcharts')}
+                  className={`py-1.5 px-1 rounded-md font-semibold text-center truncate transition-colors border ${
+                    csTab === 'sql_flowcharts'
+                      ? csTheme.badgeClass
+                      : 'text-[var(--ink-muted)] hover:bg-[var(--bg-inset)] border-transparent'
+                  }`}
+                >
+                  SQL &amp; Units
                 </button>
               </div>
             ) : (
@@ -987,6 +1044,16 @@ export const DataBookletDrawer: React.FC<DataBookletDrawerProps> = ({
                 </div>
               )}
             </div>
+          )}
+
+          {/* 5. COMPUTER SCIENCE (0478) REFERENCE */}
+          {subject === 'computer-science' && (
+            <CSReference
+              activeTab={csTab}
+              searchQuery={searchQuery}
+              copiedId={copiedId}
+              onCopy={copyToClipboard}
+            />
           )}
         </div>
       </div>

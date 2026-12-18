@@ -89,6 +89,7 @@ const DEFAULT_EXAM_TITLES: Record<Subject, string> = {
   physics: 'Cambridge IGCSE Physics (0625) Topical Quiz',
   chemistry: 'Cambridge IGCSE Chemistry (0620) Topical Quiz',
   biology: 'Cambridge IGCSE Biology (0610) Topical Quiz',
+  'computer-science': 'Cambridge IGCSE Computer Science (0478) Topical Quiz',
 };
 
 const TARGET_PRESETS = [
@@ -118,6 +119,7 @@ export const TestMakerPage: React.FC<TestMakerPageProps> = ({
   }, [activeSubject]);
 
   const isMath = activeSubject === 'mathematics';
+  const isCS = activeSubject === 'computer-science';
 
   // Subject reactive color classes (canonical v0.4 palette)
   const accentClasses = useMemo(() => {
@@ -157,6 +159,18 @@ export const TestMakerPage: React.FC<TestMakerPageProps> = ({
           shadow: '',
           spotlight: 'rgba(21, 128, 61, 0.08)',
           borderGlow: 'rgba(21, 128, 61, 0.35)',
+        };
+      case 'computer-science':
+        return {
+          primary: 'teal',
+          text: 'text-[#0F766E] dark:text-[#2DD4BF]',
+          bg: 'bg-[#0F766E] dark:bg-[#0D9488]',
+          bgLight: 'bg-[#F0FDFA] dark:bg-[rgba(20,184,166,0.16)]',
+          border: 'border-[#99F6E4] dark:border-[rgba(45,212,191,0.35)]',
+          gradient: 'from-[#0F766E] to-[#115E59]',
+          shadow: '',
+          spotlight: 'rgba(15, 118, 110, 0.08)',
+          borderGlow: 'rgba(15, 118, 110, 0.35)',
         };
       case 'chemistry':
       default:
@@ -485,9 +499,9 @@ export const TestMakerPage: React.FC<TestMakerPageProps> = ({
     let count = 0;
     if (filters.variant && filters.variant !== 'all') count++;
     if (isMath && filters.syllabusEra && filters.syllabusEra !== 'all') count++;
-    if (filters.hideObsolete === false) count++;
+    if (!isCS && filters.hideObsolete === false) count++;
     return count;
-  }, [filters.variant, isMath, filters.syllabusEra, filters.hideObsolete]);
+  }, [filters.variant, isMath, isCS, filters.syllabusEra, filters.hideObsolete]);
 
   const hasActiveFilters = useMemo(() => {
     return (
@@ -566,8 +580,8 @@ export const TestMakerPage: React.FC<TestMakerPageProps> = ({
       // Obsolete filter (Tests removed Cambridge syllabus content)
       if (filters.hideObsolete && (q.is_obsolete || q.obsolete)) return false;
 
-      // Tier filter
-      if (filters.selectedTier && filters.selectedTier !== 'all') {
+      // Tier filter (bypass for untiered 0478 Computer Science)
+      if (!isCS && filters.selectedTier && filters.selectedTier !== 'all') {
         if (filters.selectedTier === 'extended') {
           const isExtended =
             q.tier === 'extended' ||
@@ -1303,6 +1317,7 @@ export const TestMakerPage: React.FC<TestMakerPageProps> = ({
                   </div>
                 )}
 
+                {!isCS && (
                 <div>
                   <label className="text-[10px] font-bold uppercase tracking-wider text-[var(--ink-muted)] block mb-1">
                     Removed Syllabus Content
@@ -1332,6 +1347,7 @@ export const TestMakerPage: React.FC<TestMakerPageProps> = ({
                     )}
                   </button>
                 </div>
+                )}
 
                 <div>
                   <label className="text-[10px] font-bold uppercase tracking-wider text-[var(--ink-muted)] block mb-1">
@@ -1392,6 +1408,7 @@ export const TestMakerPage: React.FC<TestMakerPageProps> = ({
             <div className="col-span-2 min-w-0">
               <PaperMultiSelect
                 isMath={isMath}
+                isCS={isCS}
                 selectedPaperNums={selectedPaperNums}
                 onChange={(nums) => {
                   setSelectedPaperNums(nums);
@@ -1494,6 +1511,7 @@ export const TestMakerPage: React.FC<TestMakerPageProps> = ({
               </div>
             )}
 
+            {!isCS && (
             <div className={`${isMath ? 'w-[124px] shrink-0' : 'flex-1'} grid grid-cols-3 bg-[var(--bg-inset)] border border-[var(--border-hairline)] p-0.5 rounded-lg text-[10.5px] font-semibold`}>
               {(['all', 'core', 'extended'] as const).map((t) => (
                 <button
@@ -1513,6 +1531,7 @@ export const TestMakerPage: React.FC<TestMakerPageProps> = ({
                 </button>
               ))}
             </div>
+            )}
           </div>
 
           {/* Row 5: Standardized Mark-Bucket Chips */}
@@ -1569,7 +1588,7 @@ export const TestMakerPage: React.FC<TestMakerPageProps> = ({
                 </span>
               )}
 
-              {filters.hideObsolete === false && (
+              {!isCS && filters.hideObsolete === false && (
                 <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-amber-500/15 border border-amber-500/25 text-[10px] text-amber-700 dark:text-amber-300">
                   Showing Obsolete
                   <button
@@ -1934,6 +1953,8 @@ export const TestMakerPage: React.FC<TestMakerPageProps> = ({
                         ? 'blue'
                         : activeSubject === 'biology'
                         ? 'emerald'
+                        : activeSubject === 'computer-science'
+                        ? 'teal'
                         : 'orange'
                     }
                     activeSubject={activeSubject}

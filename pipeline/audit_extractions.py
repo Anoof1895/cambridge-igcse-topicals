@@ -66,6 +66,7 @@ SUBJECT_NAMES = {
     "0625": "Physics",
     "0620": "Chemistry",
     "0610": "Biology",
+    "0478": "Computer Science",
 }
 
 DATASET_PATHS = {
@@ -83,6 +84,9 @@ DATASET_PATHS = {
     "0610": [
         "frontend/public/dataset_biology.json",
         "frontend/public/dataset_bio.json",
+    ],
+    "0478": [
+        "frontend/public/dataset_cs.json",
     ],
 }
 
@@ -102,7 +106,7 @@ BOILERPLATE_RE = re.compile(
     r"|DO\s+NOT\s+WRITE\s+IN\s+THIS\s+MARGIN"
     r"|©\s*UCLES|©\s*Cambridge"
     r"|^\[?\s*Turn\s+over\s*\]?$"
-    r"|\b0(?:580|610|620|625)/\d{2}/"
+    r"|\b0(?:478|580|610|620|625)/\d{2}/"
     r"|DC\s*\([A-Z/]+\)"
     r"|Permission\s+to\s+reproduce"
     r"|Copyright\s+Acknowledgements"
@@ -578,6 +582,211 @@ def simulate_science_theory_paper(subject: str, qp_path: str) -> Dict[int, Dict[
     return out
 
 
+def simulate_cs_paper(qp_path: str) -> Dict[int, Dict[str, Any]]:
+    """
+    Runs the EXACT coordinate logic of extract_cs.py without rendering PNGs.
+    """
+    from pipeline import extract_cs as mod
+    ext = mod.CSQPExtractor(qp_path, output_base_dir="scratch/_audit_noop")
+    doc = ext.doc
+    num_pages = len(doc)
+    out: Dict[int, Dict[str, Any]] = {}
+
+    try:
+        header_pat = re.compile(r"^([1-9]|[1-2][0-9])(?:\s+|$)")
+        primary_qs: List[Tuple[int, int, float]] = []
+        expected_q = 1
+
+        for p_idx in range(1, num_pages):
+            page = doc[p_idx]
+            if mod.is_appendix_or_blank_page(page):
+                continue
+            footer_lim = mod.get_footer_boundary(page)
+            d = page.get_text("dict")
+            cand_blocks = []
+            for blk in d.get("blocks", []):
+                if "lines" not in blk:
+                    continue
+                bx0, by0, bx1, by1 = blk["bbox"]
+                if bx0 >= 58.0 or by0 <= 55.0 or by0 >= footer_lim:
+                    continue
+                lines_txt = []
+                first_sp = None
+                for ln in blk["lines"]:
+                    l_raw = "".join(s.get("text", "") for s in ln.get("spans", ""))
+                    l_clean = mod.CTRL_CHAR_PAT.sub("", l_raw).strip()
+                    if l_clean:
+                        lines_txt.append(l_clean)
+                        if first_sp is None:
+                            for s in ln.get("spans", []):
+                                if mod.CTRL_CHAR_PAT.sub("", s.get("text", "")).strip():
+                                    first_sp = s
+                                    break
+                if not lines_txt or first_sp is None:
+                    continue
+                flat_txt = " ".join(lines_txt)
+                if mod.BARCODE_HEADER_IGNORE_PAT.search(flat_txt) or mod.FOOTER_PAT.search(flat_txt) or mod.COPYRIGHT_DISCLAIMER_PAT.search(flat_txt):
+                    continue
+                sp_font = first_sp.get("font", "").lower()
+                is_bold = ("bold" in sp_font) or bool(first_sp.get("flags", 0) & 16) or ("allandnone" in sp_font)
+                sp_x0 = first_sp["bbox"][0]
+                cand_blocks.append((by0, sp_x0, is_bold, flat_txt))
+
+            cand_blocks.sort(key=lambda item: (item[0], item[1]))
+            for by0, sp_x0, is_bold, flat_txt in cand_blocks:
+                if not is_bold or sp_x0 >= 54.0 or flat_txt.startswith("0"):
+                    continue
+                if re.match(r"^\d{1,2}\s*\(a\)\s*\(b\)", flat_txt):
+                    continue
+                m = header_pat.match(flat_txt)
+                if m:
+                    val = int(m.group(1))
+                    if val == expected_q:
+                        primary_qs.append((val, p_idx, by0))
+                        expected_q += 1
+
+        prev_end_info: Optional[Tuple[int, float]] = None
+
+        for i, (q_num, q_pidx, q_ytop) in enumerate(primary_qs):
+            next_q = primary_qs[i + 1] if i + 1 < len(primary_qs) else None
+            start_p = q_pidx
+
+            page_q_doc = doc[q_pidx]
+            rect_q = page_q_doc.rect
+            q_prev_bottom = mod.PAGE_CONTENT_TOP
+            if prev_end_info and prev_end_info[0] == q_pidx:
+                q_prev_bottom = min(prev_end_info[1] + 4.0, q_ytop - 2.0)
+
+            pre_drawings = [
+                dr["rect"] for dr in page_q_doc.get_drawings()
+                if dr["rect"].height < rect_q.height * 0.80
+                and dr["rect"].x1 > 40.0 and dr["rect"].x0 < rect_q.width - 40.0
+                and dr["rect"].y0 >= max(mod.HEADER_SAFE_Y, q_prev_bottom - 2.0)
+                and dr["rect"].y1 <= q_ytop + 4.0
+                and dr["rect"].height >= 4.0 and dr["rect"].width > 10.0
+            ]
+            if pre_drawings:
+                first_dr_y0 = min(r.y0 for r in pre_drawings)
+                start_y = max(q_prev_bottom, max(mod.PAGE_CONTENT_TOP, first_dr_y0 - 4.0))
+            else:
+                start_y = max(q_prev_bottom, max(mod.PAGE_CONTENT_TOP, q_ytop - 4.0))
+
+            if next_q:
+                if next_q[1] == start_p:
+                    full_end_p = start_p
+                    full_end_y = max(start_y + 10.0, next_q[2] - 5.0)
+                else:
+                    page_next = doc[next_q[1]]
+                    has_content_on_next = any(
+                        mod.PAGE_CONTENT_TOP <= b[1] < next_q[2] - 8.0
+                        and not (b[3] <= 75.0 and mod.TOP_BARCODE_GLYPH_PAT.match(b[4]))
+                        and not mod.BARCODE_HEADER_IGNORE_PAT.search(mod.CTRL_CHAR_PAT.sub("", b[4]))
+                        and not mod.FOOTER_PAT.search(mod.CTRL_CHAR_PAT.sub("", b[4]))
+                        and mod.CTRL_CHAR_PAT.sub("", b[4]).strip() != ""
+                        for b in page_next.get_text("blocks")
+                    )
+                    if has_content_on_next:
+                        full_end_p = next_q[1]
+                        full_end_y = next_q[2] - 5.0
+                    else:
+                        full_end_p = next_q[1] - 1
+                        while full_end_p > start_p and mod.is_appendix_or_blank_page(doc[full_end_p]):
+                            full_end_p -= 1
+                        full_end_y = mod.get_footer_boundary(doc[full_end_p])
+            else:
+                full_end_p = num_pages - 1
+                while full_end_p > start_p and mod.is_appendix_or_blank_page(doc[full_end_p]):
+                    full_end_p -= 1
+                full_end_y = mod.get_footer_boundary(doc[full_end_p])
+                d_last = doc[full_end_p].get_text("dict")
+                for blk in d_last.get("blocks", []):
+                    for ln in blk.get("lines", []):
+                        raw_ltxt = "".join(s.get("text", "") for s in ln.get("spans", ""))
+                        ltxt = mod.CTRL_CHAR_PAT.sub("", raw_ltxt).strip()
+                        if mod.COPYRIGHT_DISCLAIMER_PAT.search(ltxt) and ln["bbox"][1] > mod.PAGE_CONTENT_TOP:
+                            full_end_y = min(full_end_y, ln["bbox"][1] - 8.0)
+
+            render_end_p = full_end_p
+            render_end_y = full_end_y
+            while render_end_p > start_p:
+                if mod.is_appendix_or_blank_page(doc[render_end_p]) or mod.is_dotted_writing_page(
+                    doc[render_end_p], mod.CONTINUATION_SAFE_TOP, render_end_y
+                ):
+                    render_end_p -= 1
+                    render_end_y = mod.get_footer_boundary(doc[render_end_p])
+                else:
+                    break
+
+            prev_end_info = (full_end_p, full_end_y)
+
+            slices: List[Tuple[int, float, float]] = []
+
+            def _clamp_slice(p_i: int, bnds: Optional[Tuple[float, float]]) -> Optional[Tuple[int, float, float]]:
+                if not bnds:
+                    return None
+                pg = doc[p_i]
+                fy = mod.get_footer_boundary(pg)
+                y0c = max(bnds[0], mod.PAGE_CONTENT_TOP)
+                y1c = min(bnds[1], fy, pg.rect.height - mod.PAGE_CONTENT_BOTTOM_MARGIN)
+                if y1c <= y0c + 8.0:
+                    return None
+                scale = 2.0 if pg.rect.width < 700 else 1.5
+                if int(round((y1c - y0c) * scale)) <= 8:
+                    return None
+                return (p_i, y0c, y1c)
+
+            if start_p == render_end_p:
+                bnds = ext._get_tight_content_bounds(start_p, start_y, render_end_y, is_continuation=False)
+                sl = _clamp_slice(start_p, bnds)
+                if sl:
+                    slices.append(sl)
+            else:
+                f1 = mod.get_footer_boundary(doc[start_p])
+                bounds1 = ext._get_tight_content_bounds(start_p, start_y, f1, is_continuation=False)
+                sl1 = _clamp_slice(start_p, bounds1)
+                if sl1:
+                    slices.append(sl1)
+                for p in range(start_p + 1, render_end_p):
+                    if mod.is_appendix_or_blank_page(doc[p]):
+                        continue
+                    fm = mod.get_footer_boundary(doc[p])
+                    if mod.is_dotted_writing_page(doc[p], mod.CONTINUATION_SAFE_TOP, fm):
+                        continue
+                    bounds_m = ext._get_tight_content_bounds(p, mod.CONTINUATION_SAFE_TOP, fm, is_continuation=True)
+                    slm = _clamp_slice(p, bounds_m)
+                    if slm:
+                        slices.append(slm)
+                if render_end_y > mod.CONTINUATION_SAFE_TOP + 8.0 and not mod.is_appendix_or_blank_page(doc[render_end_p]):
+                    if not mod.is_dotted_writing_page(doc[render_end_p], mod.CONTINUATION_SAFE_TOP, render_end_y):
+                        bounds_e = ext._get_tight_content_bounds(render_end_p, mod.CONTINUATION_SAFE_TOP, render_end_y, is_continuation=True)
+                        sle = _clamp_slice(render_end_p, bounds_e)
+                        if sle:
+                            slices.append(sle)
+
+            exp_h = 0
+            for p_i, y0c, y1c in slices:
+                pg = doc[p_i]
+                scale = 2.0 if pg.rect.width < 700 else 1.5
+                exp_h += int(round((y1c - y0c) * scale))
+
+            out[q_num] = {
+                "slices": slices,
+                "expected_height_px": exp_h,
+                "q_pidx": q_pidx,
+                "q_ytop": q_ytop,
+                "start_y": start_y,
+                "end_p": render_end_p,
+                "end_y": render_end_y,
+                "next_q": next_q,
+                "stopped_by_bracket6_search": False,
+                "stopped_by_bracket6_render": False,
+            }
+    finally:
+        doc.close()
+
+    return out
+
+
 def simulate_math_paper(qp_path: str) -> Dict[int, Dict[str, Any]]:
     """
     Runs the EXACT coordinate logic of extract_math.py without rendering PNGs.
@@ -1000,6 +1209,8 @@ def audit_paper_deep(
     # 1. Simulate exact extractor crop coordinates
     if is_science:
         sim = simulate_science_theory_paper(subject, qp_path)
+    elif subject == "0478":
+        sim = simulate_cs_paper(qp_path)
     else:
         sim = simulate_math_paper(qp_path)
 
@@ -1584,7 +1795,7 @@ def print_ascii_summary(
         rc_key = "+".join(r["root_causes"]) if r["root_causes"] else "LEGACY_ONLY"
         by_subj_rc[r["subject"]][rc_key].append(r)
 
-    for subj in ["0610", "0620", "0625", "0580"]:
+    for subj in ["0610", "0620", "0625", "0580", "0478"]:
         if subj not in by_subj_rc:
             continue
         subj_total_flag = sum(len(v) for v in by_subj_rc[subj].values())
@@ -1721,7 +1932,7 @@ def generate_html_report(
 
 def main():
     parser = argparse.ArgumentParser(description="Cambridge IGCSE Extraction Integrity Auditor (v2)")
-    parser.add_argument("--subject", choices=["0580", "0625", "0620", "0610", "all"], default="all")
+    parser.add_argument("--subject", choices=["0580", "0625", "0620", "0610", "0478", "all"], default="all")
     parser.add_argument("--report", default="pipeline/audit_report.html")
     parser.add_argument("--json_out", default="pipeline/audit_summary.json")
     parser.add_argument("--max_height", type=int, default=4800)
@@ -1729,7 +1940,7 @@ def main():
     parser.add_argument("--skip_deep", action="store_true", help="Skip deep PDF/MS checks (fast asset-only mode)")
     args = parser.parse_args()
 
-    subjects = ["0610", "0620", "0625", "0580"] if args.subject == "all" else [args.subject]
+    subjects = ["0610", "0620", "0625", "0580", "0478"] if args.subject == "all" else [args.subject]
     search_dirs = [".", "output", "frontend/public", "frontend"]
 
     print(f"Starting Cambridge IGCSE Deep Extraction Audit across: {', '.join(subjects)}")

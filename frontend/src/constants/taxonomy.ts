@@ -581,6 +581,103 @@ export const BIOLOGY_0610_TOPICS: TopicDefinition[] = [
   },
 ];
 
+/**
+ * 5. Cambridge IGCSE Computer Science (0478) — 2023-2028 Syllabus
+ */
+export const CS_0478_TOPICS: TopicDefinition[] = [
+  {
+    topicNumber: 1,
+    topicName: '1. Data representation',
+    subtopics: [
+      'Number systems',
+      'Text, sound and images',
+      'Data storage and compression',
+    ],
+  },
+  {
+    topicNumber: 2,
+    topicName: '2. Data transmission',
+    subtopics: [
+      'Types and methods of data transmission',
+      'Methods of error detection',
+      'Encryption',
+    ],
+  },
+  {
+    topicNumber: 3,
+    topicName: '3. Hardware',
+    subtopics: [
+      'Computer architecture',
+      'Input and output devices',
+      'Data storage',
+      'Network hardware',
+    ],
+  },
+  {
+    topicNumber: 4,
+    topicName: '4. Software',
+    subtopics: [
+      'Types of software and interrupts',
+      'Programming languages, translators and IDEs',
+    ],
+  },
+  {
+    topicNumber: 5,
+    topicName: '5. The internet and its uses',
+    subtopics: [
+      'The internet and the world wide web',
+      'Digital currency',
+      'Cyber security',
+    ],
+  },
+  {
+    topicNumber: 6,
+    topicName: '6. Automated and emerging technologies',
+    subtopics: [
+      'Automated systems',
+      'Robotics',
+      'Artificial intelligence',
+    ],
+  },
+  {
+    topicNumber: 7,
+    topicName: '7. Algorithm design and problem-solving',
+    subtopics: [
+      'Program development life cycle and decomposition',
+      'Flowcharts, structure diagrams and pseudocode',
+      'Standard algorithms',
+      'Validation and verification',
+      'Test data and trace tables',
+      'Finding errors and writing algorithms',
+    ],
+  },
+  {
+    topicNumber: 8,
+    topicName: '8. Programming',
+    subtopics: [
+      'Programming concepts',
+      'Arrays',
+      'File handling',
+    ],
+  },
+  {
+    topicNumber: 9,
+    topicName: '9. Databases',
+    subtopics: [
+      'Database design, data types and primary keys',
+      'SQL queries',
+    ],
+  },
+  {
+    topicNumber: 10,
+    topicName: '10. Boolean logic',
+    subtopics: [
+      'Logic gates and symbols',
+      'Logic circuits, truth tables and expressions',
+    ],
+  },
+];
+
 function topicsToRecord(topics: TopicDefinition[]): Record<string, string[]> {
   const map: Record<string, string[]> = {};
   for (const t of topics) {
@@ -597,6 +694,7 @@ export const CAMBRIDGE_IGCSE_TAXONOMY: Record<SubjectCode, Record<string, string
   '0625': topicsToRecord(PHYSICS_0625_TOPICS),
   '0620': topicsToRecord(CHEMISTRY_0620_TOPICS),
   '0610': topicsToRecord(BIOLOGY_0610_TOPICS),
+  '0478': topicsToRecord(CS_0478_TOPICS),
 };
 
 export const SUBJECT_TOPICS_MAP: Record<SubjectCode, TopicDefinition[]> = {
@@ -604,6 +702,7 @@ export const SUBJECT_TOPICS_MAP: Record<SubjectCode, TopicDefinition[]> = {
   '0625': PHYSICS_0625_TOPICS,
   '0620': CHEMISTRY_0620_TOPICS,
   '0610': BIOLOGY_0610_TOPICS,
+  '0478': CS_0478_TOPICS,
 };
 
 export const OFFICIAL_IGCSE_MATHS_TAXONOMY: UnitDefinition[] = [
@@ -642,6 +741,15 @@ export const OFFICIAL_IGCSE_BIOLOGY_TAXONOMY: UnitDefinition[] = [
   },
 ];
 
+export const OFFICIAL_IGCSE_CS_TAXONOMY: UnitDefinition[] = [
+  {
+    unitCode: '0478',
+    unitName: 'Cambridge IGCSE Computer Science (0478)',
+    title: 'Computer Science (0478)',
+    topics: CS_0478_TOPICS,
+  },
+];
+
 // Aliases for legacy imports
 export const OFFICIAL_IAL_MATHEMATICS_TAXONOMY = OFFICIAL_IGCSE_MATHS_TAXONOMY;
 export const OFFICIAL_IAL_PHYSICS_TAXONOMY = OFFICIAL_IGCSE_PHYSICS_TAXONOMY;
@@ -657,6 +765,7 @@ export function getTaxonomyForSubject(subject: SubjectCode | Subject): UnitDefin
   if (code === '0580') return OFFICIAL_IGCSE_MATHS_TAXONOMY;
   if (code === '0625') return OFFICIAL_IGCSE_PHYSICS_TAXONOMY;
   if (code === '0610') return OFFICIAL_IGCSE_BIOLOGY_TAXONOMY;
+  if (code === '0478') return OFFICIAL_IGCSE_CS_TAXONOMY;
   return OFFICIAL_IGCSE_CHEMISTRY_TAXONOMY;
 }
 
@@ -719,6 +828,7 @@ export function buildStaticSubtopicHierarchy(
       if (idOrCode.startsWith('0580') || idOrCode.startsWith('wma')) resolvedCode = '0580';
       else if (idOrCode.startsWith('0625') || idOrCode.startsWith('wph')) resolvedCode = '0625';
       else if (idOrCode.startsWith('0610')) resolvedCode = '0610';
+      else if (idOrCode.startsWith('0478')) resolvedCode = '0478';
     }
   }
 
@@ -774,6 +884,7 @@ export function getParentTopicForSubtopic(subtopic: string, subject?: SubjectCod
     PHYSICS_0625_TOPICS,
     CHEMISTRY_0620_TOPICS,
     BIOLOGY_0610_TOPICS,
+    CS_0478_TOPICS,
   ];
   for (const list of allTopicLists) {
     for (const t of list) {
@@ -800,6 +911,9 @@ export function getUnitForSubtopic(subtopic: string): string {
   }
   for (const t of BIOLOGY_0610_TOPICS) {
     if (t.subtopics.includes(subtopic)) return 'Biology 0610';
+  }
+  for (const t of CS_0478_TOPICS) {
+    if (t.subtopics.includes(subtopic)) return 'CS 0478';
   }
   return 'Chemistry 0620';
 }

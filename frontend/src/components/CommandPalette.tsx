@@ -9,6 +9,7 @@ import {
   Atom,
   Sigma,
   Dna,
+  Cpu,
   Sun,
   Moon,
   FilterX,
@@ -40,6 +41,7 @@ export interface CommandPaletteProps {
   physQuestions: QuestionItem[] | null;
   mathQuestions: QuestionItem[] | null;
   bioQuestions?: QuestionItem[] | null;
+  csQuestions?: QuestionItem[] | null;
 }
 
 type CommandCategory =
@@ -96,6 +98,10 @@ const CANONICAL_UNITS: Array<{
   { code: '0610/P3', unit: 'Paper 3', title: '0610 Paper 3 — Core Theory (1h 15m, 80 marks)', subject: 'biology', keywords: '0610 paper 3 p3 core theory biology' },
   { code: '0610/P4', unit: 'Paper 4', title: '0610 Paper 4 — Extended Theory (1h 15m, 80 marks)', subject: 'biology', keywords: '0610 paper 4 p4 extended theory biology' },
   { code: '0610/P6', unit: 'Paper 6', title: '0610 Paper 6 — Alternative to Practical (1h, 40 marks)', subject: 'biology', keywords: '0610 paper 6 p6 atp alternative practical skills biology' },
+
+  // Computer Science (0478)
+  { code: '0478/P1', unit: 'Paper 1', title: '0478 Paper 1 — Computer Systems (1h 45m, 75 marks)', subject: 'computer-science', keywords: '0478 paper 1 p1 computer systems binary hardware software internet ai cs' },
+  { code: '0478/P2', unit: 'Paper 2', title: '0478 Paper 2 — Algorithms, Programming & Logic (1h 45m, 75 marks)', subject: 'computer-science', keywords: '0478 paper 2 p2 algorithms programming pseudocode sql boolean logic cs' },
 ];
 
 export const CommandPalette: React.FC<CommandPaletteProps> = ({
@@ -115,6 +121,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
   physQuestions,
   mathQuestions,
   bioQuestions,
+  csQuestions,
 }) => {
   const { theme, toggleTheme } = useTheme();
   const [query, setQuery] = useState('');
@@ -176,6 +183,8 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
         ? 'Physics (0625)'
         : activeSubject === 'biology'
         ? 'Biology (0610)'
+        : activeSubject === 'computer-science'
+        ? 'Computer Science (0478)'
         : 'Chemistry (0620)';
 
     const topicalView: AppView =
@@ -185,6 +194,8 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
         ? 'physics-topical'
         : activeSubject === 'biology'
         ? 'biology-topical'
+        : activeSubject === 'computer-science'
+        ? 'computer-science-topical'
         : 'chemistry-topical';
 
     const testMakerView: AppView =
@@ -194,6 +205,8 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
         ? 'physics-test-maker'
         : activeSubject === 'biology'
         ? 'biology-test-maker'
+        : activeSubject === 'computer-science'
+        ? 'computer-science-test-maker'
         : 'chemistry-test-maker';
 
     const baseItems: CommandItem[] = [
@@ -223,7 +236,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
       {
         id: 'nav-home',
         title: 'Go to Cambridge Portal Dashboard',
-        subtitle: 'Overview of all 4 subjects, specifications & progress telemetry',
+        subtitle: 'Overview of all 5 subjects, specifications & progress telemetry',
         category: 'Navigation / Views',
         keywords: 'home portal dashboard overview landing switch subjects',
         icon: <Home className="w-4 h-4" />,
@@ -275,6 +288,17 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
         badge: activeSubject === 'biology' ? 'Current' : undefined,
         subjectAccent: 'biology',
         action: () => executeAndClose(() => onNavigate('biology-topical')),
+      },
+      {
+        id: 'switch-cs',
+        title: 'Switch to Computer Science (0478)',
+        subtitle: 'Cambridge IGCSE 2023–2028 (Paper 1 Systems & Paper 2 Algorithms)',
+        category: 'Subject Switching',
+        keywords: 'computer science cs 0478 binary hardware networks pseudocode sql logic gates',
+        icon: <Cpu className="w-4 h-4 text-[#0F766E] dark:text-[#2DD4BF]" />,
+        badge: activeSubject === 'computer-science' ? 'Current' : undefined,
+        subjectAccent: 'computer-science',
+        action: () => executeAndClose(() => onNavigate('computer-science-topical')),
       },
 
       // 3. Quick Actions
@@ -338,7 +362,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
     const unitItems: CommandItem[] = CANONICAL_UNITS.map((u) => ({
       id: `unit-${u.code.toLowerCase().replace('/', '-')}`,
       title: `${u.title}`,
-      subtitle: `Filter to ${u.unit} (${u.code}) in ${u.subject === 'mathematics' ? 'Maths 0580' : u.subject === 'physics' ? 'Physics 0625' : u.subject === 'biology' ? 'Biology 0610' : 'Chemistry 0620'}`,
+      subtitle: `Filter to ${u.unit} (${u.code}) in ${u.subject === 'mathematics' ? 'Maths 0580' : u.subject === 'physics' ? 'Physics 0625' : u.subject === 'biology' ? 'Biology 0610' : u.subject === 'computer-science' ? 'CS 0478' : 'Chemistry 0620'}`,
       category: 'Papers & Components',
       keywords: `${u.keywords} ${u.code} ${u.title}`,
       icon: <Layers className="w-4 h-4" />,
@@ -375,6 +399,8 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
         ? physQuestions
         : activeSubject === 'biology'
         ? bioQuestions
+        : activeSubject === 'computer-science'
+        ? csQuestions
         : chemQuestions;
 
     if (!activePool || activePool.length === 0) return [];
@@ -403,7 +429,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
     }
 
     return matches;
-  }, [query, activeSubject, mathQuestions, physQuestions, chemQuestions, bioQuestions, onSelectQuestion, executeAndClose]);
+  }, [query, activeSubject, mathQuestions, physQuestions, chemQuestions, bioQuestions, csQuestions, onSelectQuestion, executeAndClose]);
 
   // Filter commands by search query
   const filteredCommands = useMemo(() => {

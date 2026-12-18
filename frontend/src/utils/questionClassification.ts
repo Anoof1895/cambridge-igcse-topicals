@@ -18,6 +18,7 @@ export function getQuestionSubject(q?: QuestionItem | null): Subject {
   if (id.startsWith('0625')) return 'physics';
   if (id.startsWith('0620')) return 'chemistry';
   if (id.startsWith('0610')) return 'biology';
+  if (id.startsWith('0478')) return 'computer-science';
 
   // 3. Fallback checks for legacy or unit codes
   const unitCode = (q.unitCode || '').toUpperCase();
@@ -33,12 +34,15 @@ export function getQuestionSubject(q?: QuestionItem | null): Subject {
   if (unitCode.includes('0610') || paperId.includes('0610') || imgPath.includes('0610') || imgPath.includes('bio')) {
     return 'biology';
   }
+  if (unitCode.includes('0478') || paperId.includes('0478') || imgPath.includes('0478')) {
+    return 'computer-science';
+  }
 
   return 'chemistry';
 }
 
 /**
- * Returns the SubjectCode ('0580' | '0625' | '0620' | '0610') for a question.
+ * Returns the SubjectCode ('0580' | '0625' | '0620' | '0610' | '0478') for a question.
  */
 export function getQuestionSubjectCode(q?: QuestionItem | null): SubjectCode {
   const subject = getQuestionSubject(q);
@@ -46,6 +50,7 @@ export function getQuestionSubjectCode(q?: QuestionItem | null): SubjectCode {
     case 'mathematics': return '0580';
     case 'physics': return '0625';
     case 'biology': return '0610';
+    case 'computer-science': return '0478';
     case 'chemistry':
     default: return '0620';
   }
@@ -75,7 +80,7 @@ export function isMCQ(q: QuestionItem): boolean {
   }
 
   const subject = getQuestionSubject(q);
-  if (subject === 'mathematics') {
+  if (subject === 'mathematics' || subject === 'computer-science') {
     return false;
   }
 
@@ -106,6 +111,9 @@ export function isCalculatorAllowed(q: QuestionItem): boolean {
   }
 
   const subject = getQuestionSubject(q);
+  if (subject === 'computer-science') {
+    return false;
+  }
   if (subject !== 'mathematics') {
     return true;
   }

@@ -100,12 +100,14 @@ function getSubjectPenColor(
     if (activeSubject === 'mathematics' || badgeColor === 'purple' || badgeColor === 'amber') return '#C084FC';
     if (activeSubject === 'physics' || badgeColor === 'blue' || badgeColor === 'indigo') return '#60A5FA';
     if (activeSubject === 'biology' || badgeColor === 'emerald') return '#4ADE80';
+    if (activeSubject === 'computer-science' || badgeColor === 'teal') return '#2DD4BF';
     if (activeSubject === 'chemistry' || badgeColor === 'orange' || badgeColor === 'cyan') return '#FB923C';
     return '#38BDF8';
   }
   if (activeSubject === 'mathematics' || badgeColor === 'purple' || badgeColor === 'amber') return '#7E22CE';
   if (activeSubject === 'physics' || badgeColor === 'blue' || badgeColor === 'indigo') return '#1D4ED8';
   if (activeSubject === 'biology' || badgeColor === 'emerald') return '#15803D';
+  if (activeSubject === 'computer-science' || badgeColor === 'teal') return '#0F766E';
   if (activeSubject === 'chemistry' || badgeColor === 'orange' || badgeColor === 'cyan') return '#C2410C';
   return '#0F172A';
 }
@@ -140,7 +142,7 @@ interface ImageCanvasProps {
   src: string | null;
   title: string;
   badgeText?: string;
-  badgeColor?: 'cyan' | 'emerald' | 'indigo' | 'amber' | 'purple' | 'blue' | 'orange';
+  badgeColor?: 'cyan' | 'emerald' | 'indigo' | 'amber' | 'purple' | 'blue' | 'orange' | 'teal';
   extraBadge?: React.ReactNode;
   placeholderTitle?: string;
   placeholderMessage?: string;
@@ -912,6 +914,8 @@ export const ImageCanvas: React.FC<ImageCanvasProps> = ({
     switch (badgeColor) {
       case 'emerald':
         return getCanonicalSubjectTheme('biology').badgeClass;
+      case 'teal':
+        return getCanonicalSubjectTheme('computer-science').badgeClass;
       case 'blue':
       case 'indigo':
         return getCanonicalSubjectTheme('physics').badgeClass;

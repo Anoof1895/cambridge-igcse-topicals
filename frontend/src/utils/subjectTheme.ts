@@ -17,7 +17,7 @@ export interface CanonicalSubjectTheme {
   selectedCardClass: string;
   swatchClass: string;
   studyHubPath: string;
-  badgeColor: 'purple' | 'blue' | 'orange' | 'emerald';
+  badgeColor: 'purple' | 'blue' | 'orange' | 'emerald' | 'teal';
 }
 
 export const CANONICAL_SUBJECT_THEMES: Record<Subject, CanonicalSubjectTheme> = {
@@ -105,6 +105,27 @@ export const CANONICAL_SUBJECT_THEMES: Record<Subject, CanonicalSubjectTheme> = 
     studyHubPath: '/0610',
     badgeColor: 'emerald',
   },
+  'computer-science': {
+    code: '0478',
+    slug: 'computer-science',
+    name: 'Computer Science',
+    label: 'CS 0478',
+    accentLight: '#0F766E',
+    accentLightRgb: '15, 118, 110',
+    accentDark: '#2DD4BF',
+    accentDarkRgb: '45, 212, 191',
+    badgeClass:
+      'text-[#0F766E] dark:text-[#2DD4BF] bg-[#F0FDFA] dark:bg-[rgba(20,184,166,0.16)] border-[#99F6E4] dark:border-[rgba(45,212,191,0.35)]',
+    textClass: 'text-[#0F766E] dark:text-[#2DD4BF]',
+    bgSolidClass: 'bg-[#0F766E] dark:bg-[#0D9488]',
+    borderTopClass: 'border-t-[#0F766E] dark:border-t-[#2DD4BF]',
+    borderLeftClass: 'border-l-[#0F766E] dark:border-l-[#2DD4BF]',
+    selectedCardClass:
+      'bg-[#F0FDFA] dark:bg-[rgba(20,184,166,0.14)] border-y-[#99F6E4] dark:border-y-[#243146] border-r-[#99F6E4] dark:border-r-[#243146] border-l-[#0F766E] dark:border-l-[#2DD4BF]',
+    swatchClass: 'bg-[#0F766E] dark:bg-[#2DD4BF]',
+    studyHubPath: '/0478',
+    badgeColor: 'teal',
+  },
 };
 
 export function getCanonicalSubjectTheme(subject?: Subject | SubjectCode | string): CanonicalSubjectTheme {
@@ -112,6 +133,7 @@ export function getCanonicalSubjectTheme(subject?: Subject | SubjectCode | strin
   if (code === '0580') return CANONICAL_SUBJECT_THEMES.mathematics;
   if (code === '0625') return CANONICAL_SUBJECT_THEMES.physics;
   if (code === '0610') return CANONICAL_SUBJECT_THEMES.biology;
+  if (code === '0478') return CANONICAL_SUBJECT_THEMES['computer-science'];
   return CANONICAL_SUBJECT_THEMES.chemistry;
 }
 

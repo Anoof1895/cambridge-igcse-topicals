@@ -1,6 +1,6 @@
-export type SubjectCode = '0580' | '0625' | '0620' | '0610';
+export type SubjectCode = '0580' | '0625' | '0620' | '0610' | '0478';
 
-export type Subject = 'mathematics' | 'physics' | 'chemistry' | 'biology';
+export type Subject = 'mathematics' | 'physics' | 'chemistry' | 'biology' | 'computer-science';
 
 export type Tier = 'core' | 'extended' | 'practical';
 
@@ -8,7 +8,7 @@ export type PaperComponent = 'paper1' | 'paper2' | 'paper3' | 'paper4' | 'paper5
 
 export type ExamSeries = 'm' | 's' | 'w'; // m = Feb/March India, s = May/June, w = Oct/Nov
 
-export type SyllabusEra = '2025-2027' | '2025-2028' | '2019-2024' | '2020-2024' | 'all';
+export type SyllabusEra = '2025-2027' | '2025-2028' | '2023-2028' | '2019-2024' | '2020-2024' | 'all';
 
 export interface SubjectConfig {
   code: SubjectCode;
@@ -90,6 +90,20 @@ export const SUBJECT_CONFIGS: Record<SubjectCode, SubjectConfig> = {
       paper6: 'Paper 6 (Alternative to Practical)',
     },
   },
+  '0478': {
+    code: '0478',
+    slug: 'computer-science',
+    label: 'CS 0478',
+    shortName: 'Computer Science',
+    displayName: 'Cambridge IGCSE Computer Science (0478)',
+    accentColor: '#0F766E',
+    accentRgb: '15, 118, 110',
+    availableComponents: ['paper1', 'paper2'],
+    componentLabels: {
+      paper1: 'Paper 1 (Computer Systems)',
+      paper2: 'Paper 2 (Algorithms, Programming & Logic)',
+    },
+  },
 };
 
 export const EXAM_SERIES_LABELS: Record<ExamSeries, string> = {
@@ -103,6 +117,7 @@ export function subjectSlugToCode(subject: Subject | SubjectCode | string): Subj
   if (normalized === '0580' || normalized.startsWith('math')) return '0580';
   if (normalized === '0625' || normalized.startsWith('phys')) return '0625';
   if (normalized === '0610' || normalized.startsWith('bio')) return '0610';
+  if (normalized === '0478' || normalized === 'cs' || normalized.startsWith('comp')) return '0478';
   return '0620';
 }
 
@@ -111,6 +126,7 @@ export function subjectCodeToSlug(code: SubjectCode | Subject | string): Subject
   if (normalized === '0580' || normalized.startsWith('math')) return 'mathematics';
   if (normalized === '0625' || normalized.startsWith('phys')) return 'physics';
   if (normalized === '0610' || normalized.startsWith('bio')) return 'biology';
+  if (normalized === '0478' || normalized === 'cs' || normalized.startsWith('comp')) return 'computer-science';
   return 'chemistry';
 }
 
@@ -122,7 +138,7 @@ export interface Question {
   paper: number; // 1 to 6
   variant: number; // 1 to 3
   tier: Tier;
-  syllabus_era: '2025-2028' | '2020-2024';
+  syllabus_era: '2025-2028' | '2023-2028' | '2020-2024' | '2019-2024';
   calculator_allowed: boolean; // false for 0580 P1 & P2 in 2025+; true for P3 & P4
   question_number: number;
   subpart?: string;
@@ -479,6 +495,37 @@ export const MOCK_EXAM_PRESETS: MockExamPreset[] = [
     isMcqOnly: false,
     calculatorAllowed: true,
   },
+  // 0478 Computer Science — Paper 1 & Paper 2 (Untiered, Non-Calculator)
+  {
+    id: '0478_p1_systems',
+    subject: '0478',
+    syllabusEra: '2023-2028',
+    component: 'paper1',
+    tier: 'extended',
+    label: 'Paper 1: Computer Systems',
+    shortLabel: 'Paper 1 Systems',
+    description: 'Topics 1–6 structured written paper • Non-Calculator (1h 45m, 75 marks)',
+    durationMinutes: 105,
+    durationLabel: '1h 45m',
+    targetMarks: 75,
+    isMcqOnly: false,
+    calculatorAllowed: false,
+  },
+  {
+    id: '0478_p2_algorithms',
+    subject: '0478',
+    syllabusEra: '2023-2028',
+    component: 'paper2',
+    tier: 'extended',
+    label: 'Paper 2: Algorithms, Programming & Logic',
+    shortLabel: 'Paper 2 Algorithms',
+    description: 'Topics 7–10 structured & scenario paper • Non-Calculator (1h 45m, 75 marks)',
+    durationMinutes: 105,
+    durationLabel: '1h 45m',
+    targetMarks: 75,
+    isMcqOnly: false,
+    calculatorAllowed: false,
+  },
 ];
 
 export function getPresetsForSubject(
@@ -494,6 +541,9 @@ export function getPresetsForSubject(
       return p.syllabusEra === syllabusEra;
     });
   }
+  if (subject === '0478') {
+    return MOCK_EXAM_PRESETS.filter((p) => p.subject === '0478');
+  }
   return MOCK_EXAM_PRESETS.filter((p) => p.subject === 'sciences' || p.subject === subject);
 }
 
@@ -506,7 +556,9 @@ export type AppView =
   | 'mathematics-topical'
   | 'mathematics-test-maker'
   | 'biology-topical'
-  | 'biology-test-maker';
+  | 'biology-test-maker'
+  | 'computer-science-topical'
+  | 'computer-science-test-maker';
 
 export interface TestPaperConfig {
   title: string;

@@ -463,8 +463,8 @@ export function autoGenerateExam(
       if (!matchesComponent) return false;
     }
 
-    // 6. Hard Constraint: Tier filter
-    if (tier && tier !== 'all' && (tier as string) !== 'both') {
+    // 6. Hard Constraint: Tier filter (bypass for untiered 0478 Computer Science)
+    if (resolvedSubjectCode !== '0478' && tier && tier !== 'all' && (tier as string) !== 'both') {
       if (tier === 'extended') {
         const matchesExtended =
           q.tier === 'extended' ||

@@ -52,6 +52,10 @@ const parseHashRoute = (): {
       view = 'biology-test-maker';
     } else if (lowerPath.includes('bio')) {
       view = 'biology-topical';
+    } else if ((lowerPath.includes('computer-science') || lowerPath.includes('/cs/')) && (lowerPath.includes('test-maker') || lowerPath.includes('testmaker'))) {
+      view = 'computer-science-test-maker';
+    } else if (lowerPath.includes('computer-science') || lowerPath.includes('/cs/')) {
+      view = 'computer-science-topical';
     } else if (lowerPath.includes('chem') && (lowerPath.includes('test-maker') || lowerPath.includes('testmaker'))) {
       view = 'chemistry-test-maker';
     } else if (lowerPath.includes('chem')) {
@@ -194,13 +198,14 @@ const normalizeQuestions = (data: unknown[]): QuestionItem[] => {
     return {
       ...q,
       id: q.id || '',
-      paperId: q.paperId || q.paper_id || '',
+      paperId: q.paperId || q.paper_id || (q.id ? q.id.split('_').slice(0, 4).join('_') : ''),
       unit: q.unit || q.topic || '',
       unitCode: q.unitCode || q.subject || '',
       year: Number(q.year) || 2024,
       series: q.series || 's',
       questionNumber: String(qNum),
-      parentQuestion: q.parentQuestion || String(qNum),
+      parentQuestion: q.parentQuestion || q.parent_question || String(qNum),
+      parent_question_id: q.parent_question_id || q.parent_question,
       subPart: q.subPart || q.subpart || '',
       marks: totalMarks,
       total_marks: totalMarks,
@@ -224,6 +229,7 @@ export const App: React.FC = () => {
   const [physQuestions, setPhysQuestions] = useState<QuestionItem[] | null>(null);
   const [chemQuestions, setChemQuestions] = useState<QuestionItem[] | null>(null);
   const [bioQuestions, setBioQuestions] = useState<QuestionItem[] | null>(null);
+  const [csQuestions, setCsQuestions] = useState<QuestionItem[] | null>(null);
 
   const [loadingSubject, setLoadingSubject] = useState<Subject | null>(null);
   const [datasetError, setDatasetError] = useState<string | null>(null);
@@ -239,11 +245,12 @@ export const App: React.FC = () => {
     if (currentView.startsWith('physics')) return 'physics';
     if (currentView.startsWith('chemistry')) return 'chemistry';
     if (currentView.startsWith('biology')) return 'biology';
+    if (currentView.startsWith('computer-science')) return 'computer-science';
     if (currentView.startsWith('mathematics')) return 'mathematics';
     // Persisted or default
     try {
       const saved = localStorage.getItem('cambridge_active_subject') as Subject;
-      if (saved && ['mathematics', 'physics', 'chemistry', 'biology'].includes(saved)) {
+      if (saved && ['mathematics', 'physics', 'chemistry', 'biology', 'computer-science'].includes(saved)) {
         return saved;
       }
     } catch {}
@@ -263,6 +270,8 @@ export const App: React.FC = () => {
       ? 'physics'
       : view.startsWith('biology')
       ? 'biology'
+      : view.startsWith('computer-science')
+      ? 'computer-science'
       : view.startsWith('chemistry')
       ? 'chemistry'
       : 'mathematics';
@@ -291,6 +300,10 @@ export const App: React.FC = () => {
       window.location.hash = targetQ ? `#/biology/topical?q=${encodeURIComponent(targetQ)}` : '#/biology/topical';
     } else if (view === 'biology-test-maker') {
       window.location.hash = '#/biology/test-maker';
+    } else if (view === 'computer-science-topical') {
+      window.location.hash = targetQ ? `#/computer-science/topical?q=${encodeURIComponent(targetQ)}` : '#/computer-science/topical';
+    } else if (view === 'computer-science-test-maker') {
+      window.location.hash = '#/computer-science/test-maker';
     } else {
       window.location.hash = '#/';
     }
@@ -334,6 +347,10 @@ export const App: React.FC = () => {
       document.title = 'Biology 0610 Topicals | Cambridge IGCSE';
     } else if (currentView === 'biology-test-maker') {
       document.title = 'Biology 0610 Mock Builder | Cambridge IGCSE';
+    } else if (currentView === 'computer-science-topical') {
+      document.title = 'Computer Science 0478 Topicals | Cambridge IGCSE';
+    } else if (currentView === 'computer-science-test-maker') {
+      document.title = 'Computer Science 0478 Mock Builder | Cambridge IGCSE';
     } else {
       document.title = 'Cambridge IGCSE Topicals | Interactive Workspace & Mock Builder';
     }
@@ -344,8 +361,9 @@ export const App: React.FC = () => {
     if (activeSubject === 'physics') return physQuestions || [];
     if (activeSubject === 'chemistry') return chemQuestions || [];
     if (activeSubject === 'biology') return bioQuestions || [];
+    if (activeSubject === 'computer-science') return csQuestions || [];
     return mathQuestions || [];
-  }, [activeSubject, mathQuestions, physQuestions, chemQuestions, bioQuestions]);
+  }, [activeSubject, mathQuestions, physQuestions, chemQuestions, bioQuestions, csQuestions]);
 
   // Persist viewMode across page reloads (defaults to 'split' on desktop screens if no saved preference)
   const [viewMode, setViewMode] = useState<ViewMode>(() => {
@@ -383,16 +401,19 @@ export const App: React.FC = () => {
       physics: [],
       chemistry: [],
       biology: [],
+      'computer-science': [],
     };
     try {
       const legacyMath = localStorage.getItem('cambridge_math_test_cart');
       const legacyPhys = localStorage.getItem('cambridge_phys_test_cart');
       const legacyChem = localStorage.getItem('cambridge_chem_test_cart');
       const legacyBio = localStorage.getItem('cambridge_bio_test_cart');
+      const legacyCs = localStorage.getItem('cambridge_cs_test_cart');
       if (legacyMath) fallback.mathematics = JSON.parse(legacyMath) || [];
       if (legacyPhys) fallback.physics = JSON.parse(legacyPhys) || [];
       if (legacyChem) fallback.chemistry = JSON.parse(legacyChem) || [];
       if (legacyBio) fallback.biology = JSON.parse(legacyBio) || [];
+      if (legacyCs) fallback['computer-science'] = JSON.parse(legacyCs) || [];
 
       const savedMap = localStorage.getItem('igcse_quiz_carts');
       if (savedMap) {
@@ -403,6 +424,9 @@ export const App: React.FC = () => {
             physics: Array.isArray(parsed.physics) ? parsed.physics : fallback.physics,
             chemistry: Array.isArray(parsed.chemistry) ? parsed.chemistry : fallback.chemistry,
             biology: Array.isArray(parsed.biology) ? parsed.biology : fallback.biology,
+            'computer-science': Array.isArray(parsed['computer-science'])
+              ? parsed['computer-science']
+              : fallback['computer-science'],
           };
         }
       }
@@ -446,12 +470,22 @@ export const App: React.FC = () => {
     }
   });
 
+  const [csTestTitle, setCsTestTitle] = useState<string>(() => {
+    try {
+      return localStorage.getItem('cambridge_cs_test_title') || 'Custom Computer Science 0478 Mock Exam';
+    } catch {
+      return 'Custom Computer Science 0478 Mock Exam';
+    }
+  });
+
   const testTitle = activeSubject === 'physics'
     ? physTestTitle
     : activeSubject === 'chemistry'
     ? chemTestTitle
     : activeSubject === 'biology'
     ? bioTestTitle
+    : activeSubject === 'computer-science'
+    ? csTestTitle
     : mathTestTitle;
 
   const setTestTitle = useCallback((title: string) => {
@@ -461,6 +495,8 @@ export const App: React.FC = () => {
       setChemTestTitle(title);
     } else if (activeSubject === 'biology') {
       setBioTestTitle(title);
+    } else if (activeSubject === 'computer-science') {
+      setCsTestTitle(title);
     } else {
       setMathTestTitle(title);
     }
@@ -473,6 +509,7 @@ export const App: React.FC = () => {
       localStorage.setItem('cambridge_phys_test_cart', JSON.stringify(subjectCarts.physics));
       localStorage.setItem('cambridge_chem_test_cart', JSON.stringify(subjectCarts.chemistry));
       localStorage.setItem('cambridge_bio_test_cart', JSON.stringify(subjectCarts.biology));
+      localStorage.setItem('cambridge_cs_test_cart', JSON.stringify(subjectCarts['computer-science']));
     } catch {
       // Ignore storage quota errors
     }
@@ -493,6 +530,10 @@ export const App: React.FC = () => {
   useEffect(() => {
     localStorage.setItem('cambridge_bio_test_title', bioTestTitle);
   }, [bioTestTitle]);
+
+  useEffect(() => {
+    localStorage.setItem('cambridge_cs_test_title', csTestTitle);
+  }, [csTestTitle]);
 
   const handleAddToCart = useCallback((id: string) => {
     setSubjectCarts((prev) => {
@@ -609,12 +650,33 @@ export const App: React.FC = () => {
             setLoadingSubject(null);
           }
         });
+    } else if (activeSubject === 'computer-science' && !csQuestions) {
+      setLoadingSubject('computer-science');
+      setDatasetError(null);
+      fetch('/dataset_cs.json')
+        .then((res) => {
+          if (!res.ok) return [];
+          return res.json();
+        })
+        .then((data: unknown[]) => {
+          if (isMounted) {
+            const normalized = normalizeQuestions(data);
+            setCsQuestions([...normalized].sort(sortQuestionsLatestFirst));
+            setLoadingSubject(null);
+          }
+        })
+        .catch(() => {
+          if (isMounted) {
+            setCsQuestions([]);
+            setLoadingSubject(null);
+          }
+        });
     }
 
     return () => {
       isMounted = false;
     };
-  }, [activeSubject, currentView, mathQuestions, physQuestions, chemQuestions, bioQuestions]);
+  }, [activeSubject, currentView, mathQuestions, physQuestions, chemQuestions, bioQuestions, csQuestions]);
 
   // Active drawer tab: 'all' | 'bookmarked'
   const [activeTab, setActiveTab] = useState<'all' | 'bookmarked'>(
@@ -682,6 +744,8 @@ export const App: React.FC = () => {
       ? '#/physics/topical'
       : currentView === 'biology-topical'
       ? '#/biology/topical'
+      : currentView === 'computer-science-topical'
+      ? '#/computer-science/topical'
       : '#/chemistry/topical';
 
     const params = new URLSearchParams();
@@ -791,7 +855,7 @@ export const App: React.FC = () => {
 
   const availableYears = useMemo(() => {
     const isMathOrPhys = activeSubject === 'mathematics' || activeSubject === 'physics';
-    const minYear = isMathOrPhys ? 2019 : 2021;
+    const minYear = activeSubject === 'computer-science' ? 2023 : isMathOrPhys ? 2019 : 2021;
     const validYears = new Set<number>();
     for (let y = 2026; y >= minYear; y--) {
       validYears.add(y);
@@ -832,8 +896,9 @@ export const App: React.FC = () => {
       }
 
       // 3. Cambridge Tier Filter ('all' | 'core' | 'extended' | 'practical')
+      // Computer Science (0478) is untiered (all candidates sit Paper 1 & Paper 2)
       const targetTier = filters.selectedTier || filters.tier;
-      if (targetTier && targetTier !== 'all') {
+      if (activeSubject !== 'computer-science' && targetTier && targetTier !== 'all') {
         if (targetTier === 'extended') {
           // Extended papers: P2, P4 for 0580 Maths; P2, P4, P6 for Sciences
           const isExtendedPaper =
@@ -1133,6 +1198,8 @@ export const App: React.FC = () => {
       ? 'chemistry-topical'
       : subject === 'biology'
       ? 'biology-topical'
+      : subject === 'computer-science'
+      ? 'computer-science-topical'
       : 'mathematics-topical';
     setCurrentView(targetView);
     window.location.hash = subject === 'physics'
@@ -1141,6 +1208,8 @@ export const App: React.FC = () => {
       ? '#/chemistry/topical'
       : subject === 'biology'
       ? '#/biology/topical'
+      : subject === 'computer-science'
+      ? '#/computer-science/topical'
       : '#/mathematics/topical';
   }, []);
 
@@ -1167,6 +1236,8 @@ export const App: React.FC = () => {
       ? 'chemistry-topical'
       : subject === 'biology'
       ? 'biology-topical'
+      : subject === 'computer-science'
+      ? 'computer-science-topical'
       : 'mathematics-topical';
     setCurrentView(targetView);
     const basePath = subject === 'physics'
@@ -1175,6 +1246,8 @@ export const App: React.FC = () => {
       ? '#/chemistry/topical'
       : subject === 'biology'
       ? '#/biology/topical'
+      : subject === 'computer-science'
+      ? '#/computer-science/topical'
       : '#/mathematics/topical';
     window.location.hash = `${basePath}?q=${encodeURIComponent(questionId)}`;
   }, []);
@@ -1193,6 +1266,8 @@ export const App: React.FC = () => {
         return 'rgba(194, 65, 12, 0.06)';
       case 'biology':
         return 'rgba(21, 128, 61, 0.06)';
+      case 'computer-science':
+        return 'rgba(15, 118, 110, 0.06)';
       default:
         return 'rgba(194, 65, 12, 0.06)';
     }
@@ -1203,7 +1278,8 @@ export const App: React.FC = () => {
     (activeSubject === 'mathematics' && !mathQuestions) ||
     (activeSubject === 'physics' && !physQuestions) ||
     (activeSubject === 'chemistry' && !chemQuestions) ||
-    (activeSubject === 'biology' && !bioQuestions)
+    (activeSubject === 'biology' && !bioQuestions) ||
+    (activeSubject === 'computer-science' && !csQuestions)
   );
 
   return (
@@ -1226,6 +1302,7 @@ export const App: React.FC = () => {
         physCount={physQuestions?.length ?? 0}
         chemCount={chemQuestions?.length ?? 0}
         bioCount={bioQuestions?.length ?? 0}
+        csCount={csQuestions?.length ?? 0}
         onOpenDataBooklet={() => setIsDataBookletOpen(true)}
         onOpenCommandPalette={() => setIsCommandPaletteOpen(true)}
       />
@@ -1234,7 +1311,7 @@ export const App: React.FC = () => {
         <div className="flex-1 flex flex-col items-center justify-center bg-transparent text-[var(--ink-muted)] gap-3 relative z-10">
           <Loader2 className="w-8 h-8 animate-spin" style={{ color: 'var(--subject-accent)' }} />
           <p className="text-sm font-medium">
-            Loading Cambridge IGCSE {activeSubject === 'mathematics' ? 'Mathematics (0580)' : activeSubject === 'physics' ? 'Physics (0625)' : activeSubject === 'biology' ? 'Biology (0610)' : 'Chemistry (0620)'} questions...
+            Loading Cambridge IGCSE {activeSubject === 'mathematics' ? 'Mathematics (0580)' : activeSubject === 'physics' ? 'Physics (0625)' : activeSubject === 'biology' ? 'Biology (0610)' : activeSubject === 'computer-science' ? 'Computer Science (0478)' : 'Chemistry (0620)'} questions...
           </p>
         </div>
       ) : datasetError && currentView !== 'home' && questions.length === 0 ? (
@@ -1258,6 +1335,7 @@ export const App: React.FC = () => {
                 physicsQuestions={physQuestions || []}
                 mathematicsQuestions={mathQuestions || []}
                 biologyQuestions={bioQuestions || []}
+                csQuestions={csQuestions || []}
               />
             </React.Suspense>
           )}
@@ -1377,6 +1455,7 @@ export const App: React.FC = () => {
         physQuestions={physQuestions}
         mathQuestions={mathQuestions}
         bioQuestions={bioQuestions}
+        csQuestions={csQuestions}
       />
       <AuthModal isOpen={isAuthModalOpen} onClose={closeAuthModal} />
       <Analytics />

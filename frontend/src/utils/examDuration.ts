@@ -53,6 +53,12 @@ export function calculateExamDurationMinutes(
         (typeof subjectOrIsMath === 'string' &&
           (subjectOrIsMath.toLowerCase().startsWith('math') || subjectOrIsMath === '0580'));
 
+  const isCS =
+    typeof subjectOrIsMath === 'string' &&
+    (subjectOrIsMath === '0478' ||
+      subjectOrIsMath.toLowerCase() === 'cs' ||
+      subjectOrIsMath.toLowerCase().startsWith('comp'));
+
   const options: ExamDurationOptions = Array.isArray(optionsOrUnits)
     ? {}
     : optionsOrUnits || {};
@@ -70,6 +76,12 @@ export function calculateExamDurationMinutes(
 
     // General Cambridge Maths rate: 1.2 minutes per mark
     return Math.max(15, Math.round(totalMarks * 1.2));
+  }
+
+  // 1b. Computer Science (0478): Paper 1 & Paper 2 are both 1h 45m (105 min) for 75 marks (1.4 min/mark)
+  if (isCS) {
+    if (totalMarks === 75) return 105; // 1h 45m
+    return Math.max(15, Math.round((totalMarks * 1.4) / 5) * 5);
   }
 
   // 2. Cambridge Sciences (0625 Physics, 0620 Chemistry, 0610 Biology)

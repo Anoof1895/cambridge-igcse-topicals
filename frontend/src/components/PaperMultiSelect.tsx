@@ -9,6 +9,7 @@ export interface PaperOption {
 
 interface PaperMultiSelectProps {
   isMath: boolean;
+  isCS?: boolean;
   selectedPaperNums: number[];
   onChange: (selected: number[]) => void;
   counts?: Map<number, number> | Record<number, number>;
@@ -19,6 +20,7 @@ interface PaperMultiSelectProps {
 
 export const PaperMultiSelect: React.FC<PaperMultiSelectProps> = ({
   isMath,
+  isCS = false,
   selectedPaperNums,
   onChange,
   counts,
@@ -53,6 +55,12 @@ export const PaperMultiSelect: React.FC<PaperMultiSelectProps> = ({
         { paperNum: 4, label: 'Paper 4 (Extended Calc)' },
       ];
     }
+    if (isCS) {
+      return [
+        { paperNum: 1, label: 'Paper 1 (Computer Systems)' },
+        { paperNum: 2, label: 'Paper 2 (Algorithms & Logic)' },
+      ];
+    }
     return [
       { paperNum: 1, label: 'Paper 1 (Core MCQ)' },
       { paperNum: 2, label: 'Paper 2 (Extended MCQ)' },
@@ -60,7 +68,7 @@ export const PaperMultiSelect: React.FC<PaperMultiSelectProps> = ({
       { paperNum: 4, label: 'Paper 4 (Extended Theory)' },
       { paperNum: 6, label: 'Paper 6 (ATP)' },
     ];
-  }, [isMath]);
+  }, [isMath, isCS]);
 
   const summaryLabel = useMemo(() => {
     if (selectedPaperNums.length === 0) return 'All Papers';
@@ -122,7 +130,7 @@ export const PaperMultiSelect: React.FC<PaperMultiSelectProps> = ({
         <div
           className={`absolute ${
             align === 'right' ? 'right-0' : 'left-0'
-          } top-full mt-1.5 w-64 z-50 p-2.5 rounded-xl bg-[var(--bg-surface)] border border-[var(--border-hairline)] shadow-[var(--shadow-popover)] space-y-2 text-[var(--ink-primary)] animate-in fade-in zoom-in-95 duration-150`}
+          } top-full mt-1.5 w-72 sm:w-80 max-w-[calc(100vw-1.5rem)] z-50 p-2.5 rounded-xl bg-[var(--bg-surface)] border border-[var(--border-hairline)] shadow-[var(--shadow-popover)] space-y-2 text-[var(--ink-primary)] animate-in fade-in zoom-in-95 duration-150`}
         >
           {/* Header */}
           <div className="flex items-center justify-between text-[11px] text-[var(--ink-muted)] pb-1.5 border-b border-[var(--border-hairline)] px-1">

@@ -40,7 +40,7 @@ export const cleanSubtopic = (title: string = ''): string => {
  */
 export const getCambridgeMetadata = (q: QuestionItem) => {
   const qSubject = getQuestionSubject(q);
-  const subjectCode = q.subject || (q.id ? q.id.split('_')[0] : '') || (qSubject === 'mathematics' ? '0580' : qSubject === 'physics' ? '0625' : qSubject === 'biology' ? '0610' : '0620');
+  const subjectCode = q.subject || (q.id ? q.id.split('_')[0] : '') || (qSubject === 'mathematics' ? '0580' : qSubject === 'physics' ? '0625' : qSubject === 'biology' ? '0610' : qSubject === 'computer-science' ? '0478' : '0620');
   
   // Extract paper and variant
   let paperNum = q.paper;
@@ -73,9 +73,9 @@ export const getCambridgeMetadata = (q: QuestionItem) => {
   const yrStr = year ? String(year).slice(-2) : '';
   const seriesTag = series ? `${series}${yrStr}` : (year ? String(year) : '');
 
-  // Tier calculation
-  let tier = q.tier;
-  if (!tier && paperNum) {
+  // Tier calculation (0478 Computer Science is untiered)
+  let tier = qSubject === 'computer-science' ? undefined : q.tier;
+  if (!tier && paperNum && qSubject !== 'computer-science') {
     if (paperNum === 1 || paperNum === 3) tier = 'core';
     else if (paperNum === 2 || paperNum === 4) tier = 'extended';
     else if (paperNum === 5 || paperNum === 6) tier = 'practical';

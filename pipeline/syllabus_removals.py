@@ -5,6 +5,7 @@ Covers:
 - Mathematics (0580): 2025+ current, 2019-2024 evaluated
 - Chemistry (0620): 2023+ current, 2021-2022 evaluated
 - Biology (0610): 2023+ current, 2021-2022 evaluated
+- Computer Science (0478): 2023+ current (2023-2028 syllabus)
 """
 
 import re
@@ -16,6 +17,7 @@ CUTOFF_YEARS: Dict[str, int] = {
     "0620": 2023,  # 2023-2028 Chemistry syllabus
     "0610": 2023,  # 2023-2028 Biology syllabus
     "0580": 2025,  # 2025-2028 Mathematics syllabus
+    "0478": 2023,  # 2023-2028 Computer Science syllabus
 }
 
 def is_always_current(subject: str, year: Optional[int]) -> bool:

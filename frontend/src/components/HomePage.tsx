@@ -10,6 +10,7 @@ import {
   BookOpen,
   Sigma,
   Dna,
+  Cpu,
   PenTool,
   CheckCircle2,
 } from 'lucide-react';
@@ -23,6 +24,7 @@ interface HomePageProps {
   physicsQuestions?: QuestionItem[];
   mathematicsQuestions?: QuestionItem[];
   biologyQuestions?: QuestionItem[];
+  csQuestions?: QuestionItem[];
 }
 
 export const HomePage: React.FC<HomePageProps> = ({
@@ -31,6 +33,7 @@ export const HomePage: React.FC<HomePageProps> = ({
   physicsQuestions = [],
   mathematicsQuestions = [],
   biologyQuestions = [],
+  csQuestions = [],
 }) => {
   const { questionStatuses } = useProgress();
 
@@ -47,6 +50,9 @@ export const HomePage: React.FC<HomePageProps> = ({
     bioTotal,
     bioPapers,
     bioMarks,
+    csTotal,
+    csPapers,
+    csMarks,
   } = useMemo(() => {
     const mathTot = mathematicsQuestions.length || 3936;
     const mathP = new Set(mathematicsQuestions.map((q) => q.paperId || q.id.slice(0, 14))).size || 142;
@@ -64,6 +70,10 @@ export const HomePage: React.FC<HomePageProps> = ({
     const bioP = new Set(biologyQuestions.map((q) => q.paperId || q.id.slice(0, 14))).size || 80;
     const bioM = biologyQuestions.reduce((sum, q) => sum + (q.marks ?? q.total_marks ?? 0), 0) || 5400;
 
+    const csTot = csQuestions.length || 1129;
+    const csP = new Set(csQuestions.map((q) => q.paperId || q.id.slice(0, 14))).size || 50;
+    const csM = csQuestions.reduce((sum, q) => sum + (q.marks ?? q.total_marks ?? 0), 0) || 3745;
+
     return {
       mathTotal: mathTot,
       mathPapers: mathP,
@@ -77,14 +87,18 @@ export const HomePage: React.FC<HomePageProps> = ({
       bioTotal: bioTot,
       bioPapers: bioP,
       bioMarks: bioM,
+      csTotal: csTot,
+      csPapers: csP,
+      csMarks: csM,
     };
-  }, [questions, physicsQuestions, mathematicsQuestions, biologyQuestions]);
+  }, [questions, physicsQuestions, mathematicsQuestions, biologyQuestions, csQuestions]);
 
-  const { mathCompleted, physCompleted, chemCompleted, bioCompleted } = useMemo(() => {
+  const { mathCompleted, physCompleted, chemCompleted, bioCompleted, csCompleted } = useMemo(() => {
     let math = 0;
     let phys = 0;
     let chem = 0;
     let bio = 0;
+    let cs = 0;
 
     for (const [qId, status] of Object.entries(questionStatuses || {})) {
       const isDone = status === 'mastered' || status === 'correct' || (status as string) === 'completed';
@@ -97,6 +111,8 @@ export const HomePage: React.FC<HomePageProps> = ({
         phys++;
       } else if (lower.startsWith('0610') || lower.includes('bio')) {
         bio++;
+      } else if (lower.startsWith('0478')) {
+        cs++;
       } else if (lower.startsWith('0620') || lower.startsWith('wch') || lower.includes('chem')) {
         chem++;
       }
@@ -107,17 +123,19 @@ export const HomePage: React.FC<HomePageProps> = ({
       physCompleted: phys,
       chemCompleted: chem,
       bioCompleted: bio,
+      csCompleted: cs,
     };
   }, [questionStatuses]);
 
-  const totalQuestionsCombined = mathTotal + physTotal + chemTotal + bioTotal;
-  const totalPapersCombined = mathPapers + physPapers + chemPapers + bioPapers;
-  const totalMarksCombined = mathMarks + physMarks + chemMarks + bioMarks;
+  const totalQuestionsCombined = mathTotal + physTotal + chemTotal + bioTotal + csTotal;
+  const totalPapersCombined = mathPapers + physPapers + chemPapers + bioPapers + csPapers;
+  const totalMarksCombined = mathMarks + physMarks + chemMarks + bioMarks + csMarks;
 
   const mathProgressPct = Math.min(100, (mathCompleted / mathTotal) * 100);
   const physProgressPct = Math.min(100, (physCompleted / physTotal) * 100);
   const chemProgressPct = Math.min(100, (chemCompleted / chemTotal) * 100);
   const bioProgressPct = Math.min(100, (bioCompleted / bioTotal) * 100);
+  const csProgressPct = Math.min(100, (csCompleted / csTotal) * 100);
 
   const triggerCommandPalette = useCallback(() => {
     window.dispatchEvent(
@@ -135,6 +153,7 @@ export const HomePage: React.FC<HomePageProps> = ({
   const physTheme = CANONICAL_SUBJECT_THEMES.physics;
   const chemTheme = CANONICAL_SUBJECT_THEMES.chemistry;
   const bioTheme = CANONICAL_SUBJECT_THEMES.biology;
+  const csTheme = CANONICAL_SUBJECT_THEMES['computer-science'];
 
   const subjectCards = [
     {
@@ -217,6 +236,26 @@ export const HomePage: React.FC<HomePageProps> = ({
       topicalView: 'biology-topical' as AppView,
       testMakerView: 'biology-test-maker' as AppView,
     },
+    {
+      key: 'computer-science',
+      title: 'Computer Science',
+      code: '0478',
+      badge: '0478 · 2023–2028',
+      subtitle: 'Cambridge IGCSE · 0478',
+      Icon: Cpu,
+      theme: csTheme,
+      chips: ['P1 Computer Systems', 'P2 Algorithms & Logic'],
+      total: csTotal,
+      papers: csPapers,
+      completed: csCompleted,
+      progressPct: csProgressPct,
+      highlights: [
+        'Subpart-split questions with pseudocode & AO2/AO3',
+        'Systems, Networks, Programming, SQL & Boolean Logic',
+      ],
+      topicalView: 'computer-science-topical' as AppView,
+      testMakerView: 'computer-science-test-maker' as AppView,
+    },
   ];
 
   return (
@@ -231,7 +270,7 @@ export const HomePage: React.FC<HomePageProps> = ({
               </h1>
               <p className="mt-3 text-[15px] leading-[1.6] text-[var(--ink-muted)]">
                 Interactive topical revision, deterministic mock exam builder, and official mark schemes
-                across Mathematics (0580), Physics (0625), Chemistry (0620), and Biology (0610).
+                across Mathematics (0580), Physics (0625), Chemistry (0620), Biology (0610), and Computer Science (0478).
               </p>
             </div>
 
@@ -268,7 +307,7 @@ export const HomePage: React.FC<HomePageProps> = ({
                 {totalQuestionsCombined.toLocaleString()}
               </div>
               <div className="text-[12px] text-[var(--ink-caption)] mt-1">
-                4 Cambridge Subjects
+                5 Cambridge Subjects
               </div>
             </div>
 
@@ -283,7 +322,7 @@ export const HomePage: React.FC<HomePageProps> = ({
                 {totalPapersCombined.toLocaleString()}
               </div>
               <div className="text-[12px] text-[var(--ink-caption)] mt-1">
-                2019–2026 Maths/Physics · 2021–2026 Sciences
+                2019–2026 Maths/Phys · 2021–2026 Bio/Chem · 2023–2026 CS
               </div>
             </div>
 
@@ -332,7 +371,7 @@ export const HomePage: React.FC<HomePageProps> = ({
             </div>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-5">
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
             {subjectCards.map((card) => {
               const Icon = card.Icon;
               return (

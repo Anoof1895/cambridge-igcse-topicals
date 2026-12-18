@@ -4,6 +4,7 @@ import {
   Atom,
   Sigma,
   Dna,
+  Cpu,
   Home,
   Compass,
   FileText,
@@ -38,6 +39,7 @@ interface AppNavbarProps {
   physCount?: number;
   chemCount?: number;
   bioCount?: number;
+  csCount?: number;
   onOpenDataBooklet?: () => void;
   onOpenCommandPalette?: () => void;
 }
@@ -52,6 +54,7 @@ export const AppNavbar: React.FC<AppNavbarProps> = ({
   physCount = 0,
   chemCount = 0,
   bioCount = 0,
+  csCount = 0,
   onOpenDataBooklet,
   onOpenCommandPalette,
 }) => {
@@ -107,6 +110,7 @@ export const AppNavbar: React.FC<AppNavbarProps> = ({
   const isMath = activeSubject === 'mathematics' || currentView.startsWith('mathematics');
   const isPhysics = activeSubject === 'physics' || currentView.startsWith('physics');
   const isBio = activeSubject === 'biology' || currentView.startsWith('biology');
+  const isCS = activeSubject === 'computer-science' || currentView.startsWith('computer-science');
 
   const resolvedSubject: Subject = isMath
     ? 'mathematics'
@@ -114,6 +118,8 @@ export const AppNavbar: React.FC<AppNavbarProps> = ({
     ? 'physics'
     : isBio
     ? 'biology'
+    : isCS
+    ? 'computer-science'
     : 'chemistry';
 
   const activeSubjectTheme = getCanonicalSubjectTheme(resolvedSubject);
@@ -129,6 +135,8 @@ export const AppNavbar: React.FC<AppNavbarProps> = ({
     ? 'physics-topical'
     : isBio
     ? 'biology-topical'
+    : isCS
+    ? 'computer-science-topical'
     : 'chemistry-topical';
 
   const testMakerView: AppView = isMath
@@ -137,6 +145,8 @@ export const AppNavbar: React.FC<AppNavbarProps> = ({
     ? 'physics-test-maker'
     : isBio
     ? 'biology-test-maker'
+    : isCS
+    ? 'computer-science-test-maker'
     : 'chemistry-test-maker';
 
   const isTopicalActive = currentView.endsWith('-topical');
@@ -147,12 +157,14 @@ export const AppNavbar: React.FC<AppNavbarProps> = ({
     physics: 5577,
     chemistry: 3825,
     biology: 3743,
+    'computer-science': 1129,
   };
 
   const resolvedMathCount = mathCount > 0 ? mathCount : STATIC_SUBJECT_COUNTS.mathematics;
   const resolvedPhysCount = physCount > 0 ? physCount : STATIC_SUBJECT_COUNTS.physics;
   const resolvedChemCount = chemCount > 0 ? chemCount : STATIC_SUBJECT_COUNTS.chemistry;
   const resolvedBioCount = bioCount > 0 ? bioCount : STATIC_SUBJECT_COUNTS.biology;
+  const resolvedCsCount = csCount > 0 ? csCount : STATIC_SUBJECT_COUNTS['computer-science'];
 
   const subjectList = [
     {
@@ -194,6 +206,16 @@ export const AppNavbar: React.FC<AppNavbarProps> = ({
       view: (isTestMakerActive ? 'biology-test-maker' : 'biology-topical') as AppView,
       Icon: Dna,
       theme: CANONICAL_SUBJECT_THEMES.biology,
+    },
+    {
+      code: '0478' as const,
+      subject: 'computer-science' as Subject,
+      label: 'CS 0478',
+      fullLabel: 'Computer Science (0478)',
+      count: resolvedCsCount,
+      view: (isTestMakerActive ? 'computer-science-test-maker' : 'computer-science-topical') as AppView,
+      Icon: Cpu,
+      theme: CANONICAL_SUBJECT_THEMES['computer-science'],
     },
   ];
 

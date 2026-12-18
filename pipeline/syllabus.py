@@ -4,6 +4,7 @@ Centralized Cambridge IGCSE Syllabus Taxonomy Engine & Question Classifier:
 - Physics (0625): Topics 1-6 and subtopics
 - Chemistry (0620): Topics 1-12 and subtopics
 - Biology (0610): Topics 1-21 and subtopics
+- Computer Science (0478): Topics 1-10 and subtopics
 - Obsolete Topic Rules for pre-2023 Physics (0625)
 - Automated rule-based & keyword question classification
 """
@@ -337,11 +338,66 @@ BIOLOGY_0610_TAXONOMY: Dict[str, List[str]] = {
     ],
 }
 
+CS_0478_TAXONOMY: Dict[str, List[str]] = {
+    "1. Data representation": [
+        "Number systems",
+        "Text, sound and images",
+        "Data storage and compression",
+    ],
+    "2. Data transmission": [
+        "Types and methods of data transmission",
+        "Methods of error detection",
+        "Encryption",
+    ],
+    "3. Hardware": [
+        "Computer architecture",
+        "Input and output devices",
+        "Data storage",
+        "Network hardware",
+    ],
+    "4. Software": [
+        "Types of software and interrupts",
+        "Programming languages, translators and IDEs",
+    ],
+    "5. The internet and its uses": [
+        "The internet and the world wide web",
+        "Digital currency",
+        "Cyber security",
+    ],
+    "6. Automated and emerging technologies": [
+        "Automated systems",
+        "Robotics",
+        "Artificial intelligence",
+    ],
+    "7. Algorithm design and problem-solving": [
+        "Program development life cycle and decomposition",
+        "Flowcharts, structure diagrams and pseudocode",
+        "Standard algorithms",
+        "Validation and verification",
+        "Test data and trace tables",
+        "Finding errors and writing algorithms",
+    ],
+    "8. Programming": [
+        "Programming concepts",
+        "Arrays",
+        "File handling",
+    ],
+    "9. Databases": [
+        "Database design, data types and primary keys",
+        "SQL queries",
+    ],
+    "10. Boolean logic": [
+        "Logic gates and symbols",
+        "Logic circuits, truth tables and expressions",
+    ],
+}
+
 SUBJECT_TAXONOMY_MAP: Dict[str, Dict[str, List[str]]] = {
     "0580": MATHS_0580_TAXONOMY,
     "0625": PHYSICS_0625_TAXONOMY,
     "0620": CHEMISTRY_0620_TAXONOMY,
     "0610": BIOLOGY_0610_TAXONOMY,
+    "0478": CS_0478_TAXONOMY,
 }
 
 # ============================================================================
@@ -847,6 +903,49 @@ BIOLOGY_KEYWORDS: Dict[Tuple[str, str], List[str]] = {
     ("21. Biotechnology and genetic modification", "Genetic modification"): ["genetic modification", "genetic engineering", "recombinant dna", "restriction enzyme", "dna ligase", "plasmid vector", "human insulin production", "gm crops"],
 }
 
+CS_KEYWORDS: Dict[Tuple[str, str], List[str]] = {
+    ("1. Data representation", "Number systems"): ["binary", "denary", "hexadecimal", "two's complement", "twos complement", "logical shift", "logical left shift", "logical right shift", "overflow", "8-bit", "16-bit", "register"],
+    ("1. Data representation", "Text, sound and images"): ["ascii", "unicode", "character set", "sample rate", "sample resolution", "sound wave", "bitmap", "pixel", "colour depth", "color depth", "image resolution"],
+    ("1. Data representation", "Data storage and compression"): ["kibibyte", "mebibyte", "gibibyte", "tebibyte", "pebibyte", "exbibyte", "nibble", "file size", "lossy", "lossless", "run length encoding", "rle", "compression"],
+
+    ("2. Data transmission", "Types and methods of data transmission"): ["data packet", "packet header", "payload", "trailer", "packet switching", "serial", "parallel", "simplex", "half-duplex", "full-duplex", "universal serial bus", "usb"],
+    ("2. Data transmission", "Methods of error detection"): ["parity bit", "parity check", "parity byte", "parity block", "checksum", "echo check", "check digit", "isbn", "automatic repeat query", "arq", "acknowledgement", "timeout"],
+    ("2. Data transmission", "Encryption"): ["encryption", "plaintext", "ciphertext", "symmetric encryption", "asymmetric encryption", "public key", "private key"],
+
+    ("3. Hardware", "Computer architecture"): ["von neumann", "cpu", "central processing unit", "alu", "control unit", "program counter", "mar", "mdr", "accumulator", "cir", "fetch-decode-execute", "fde cycle", "address bus", "data bus", "control bus", "clock speed", "cache", "cores", "instruction set", "embedded system"],
+    ("3. Hardware", "Input and output devices"): ["barcode scanner", "qr code", "digital camera", "keyboard", "microphone", "optical mouse", "2d scanner", "3d scanner", "touch screen", "resistive", "capacitive", "infra-red", "actuator", "dlp projector", "lcd projector", "inkjet printer", "laser printer", "3d printer", "led screen", "oled", "speaker", "sensor"],
+    ("3. Hardware", "Data storage"): ["primary storage", "ram", "rom", "secondary storage", "magnetic storage", "hard disk", "hdd", "optical storage", "cd", "dvd", "blu-ray", "solid-state", "ssd", "flash memory", "virtual memory", "cloud storage"],
+    ("3. Hardware", "Network hardware"): ["network interface card", "nic", "mac address", "ip address", "ipv4", "ipv6", "static ip", "dynamic ip", "router"],
+
+    ("4. Software", "Types of software and interrupts"): ["system software", "application software", "operating system", "utility", "firmware", "bootloader", "interrupt", "interrupt service routine", "isr", "memory management", "multitasking", "device driver"],
+    ("4. Software", "Programming languages, translators and IDEs"): ["high-level language", "low-level language", "assembly language", "machine code", "translator", "compiler", "interpreter", "assembler", "integrated development environment", "ide", "code editor", "auto-completion", "prettyprint"],
+
+    ("5. The internet and its uses", "The internet and the world wide web"): ["world wide web", "url", "uniform resource locator", "http", "https", "web browser", "dns", "domain name server", "web server", "html", "cookies", "session cookie", "persistent cookie"],
+    ("5. The internet and its uses", "Digital currency"): ["digital currency", "cryptocurrency", "blockchain", "digital ledger"],
+    ("5. The internet and its uses", "Cyber security"): ["brute-force", "data interception", "ddos", "distributed denial of service", "hacking", "malware", "virus", "worm", "trojan", "spyware", "adware", "ransomware", "pharming", "phishing", "social engineering", "firewall", "proxy server", "ssl", "tls", "biometrics", "two-step verification", "access levels"],
+
+    ("6. Automated and emerging technologies", "Automated systems"): ["automated system", "microprocessor", "sensors and actuators", "feedback loop"],
+    ("6. Automated and emerging technologies", "Robotics"): ["robotics", "robot", "mechanical structure", "electrical components", "programmable"],
+    ("6. Automated and emerging technologies", "Artificial intelligence"): ["artificial intelligence", "expert system", "knowledge base", "rule base", "inference engine", "machine learning"],
+
+    ("7. Algorithm design and problem-solving", "Program development life cycle and decomposition"): ["program development life cycle", "analysis", "design", "coding", "testing", "abstraction", "decomposition", "sub-system", "top-down design"],
+    ("7. Algorithm design and problem-solving", "Flowcharts, structure diagrams and pseudocode"): ["flowchart", "structure diagram", "decision box", "terminator", "process box", "input/output box"],
+    ("7. Algorithm design and problem-solving", "Standard algorithms"): ["linear search", "bubble sort", "totalling", "counting", "maximum", "minimum", "average"],
+    ("7. Algorithm design and problem-solving", "Validation and verification"): ["validation", "range check", "length check", "type check", "presence check", "format check", "check digit", "verification", "double entry", "visual check"],
+    ("7. Algorithm design and problem-solving", "Test data and trace tables"): ["test data", "normal data", "abnormal data", "extreme data", "boundary data", "trace table", "dry-run", "dry run"],
+    ("7. Algorithm design and problem-solving", "Finding errors and writing algorithms"): ["identify the errors", "correct the errors", "line number", "amend the algorithm", "scenario"],
+
+    ("8. Programming", "Programming concepts"): ["variable", "constant", "integer", "real", "char", "string", "boolean", "selection", "if", "case of", "iteration", "for", "while", "repeat", "until", "nested", "procedure", "function", "parameter", "local variable", "global variable", "library routine", "mod", "div", "round", "random", "length", "substring", "ucase", "lcase", "maintainable"],
+    ("8. Programming", "Arrays"): ["1d array", "2d array", "one-dimensional", "two-dimensional", "array[", "index"],
+    ("8. Programming", "File handling"): ["openfile", "closefile", "readfile", "writefile", "file handling", "text file", "eof"],
+
+    ("9. Databases", "Database design, data types and primary keys"): ["database table", "single-table database", "field", "record", "primary key", "data type"],
+    ("9. Databases", "SQL queries"): ["sql", "select", "from", "where", "order by", "sum(", "count("],
+
+    ("10. Boolean logic", "Logic gates and symbols"): ["logic gate", "not gate", "and gate", "or gate", "nand gate", "nor gate", "xor gate", "symbol for"],
+    ("10. Boolean logic", "Logic circuits, truth tables and expressions"): ["logic circuit", "logic expression", "truth table", "boolean expression", "boolean logic"],
+}
+
 
 def classify_question(
     subject: str,
@@ -880,6 +979,10 @@ def classify_question(
         keyword_dict = BIOLOGY_KEYWORDS
         default_topic = "1. Characteristics and classification of living organisms"
         default_subtopic = "Characteristics of living organisms"
+    elif norm_subject in ("0478", "computer-science", "cs", "computer_science"):
+        keyword_dict = CS_KEYWORDS
+        default_topic = "1. Data representation"
+        default_subtopic = "Number systems"
     else:
         # Fallback for other subjects
         tax = SUBJECT_TAXONOMY_MAP.get(norm_subject, CHEMISTRY_0620_TAXONOMY)
