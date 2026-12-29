@@ -85,57 +85,56 @@ export const FilterMultiSelect: React.FC<FilterMultiSelectProps> = ({
 
   return (
     <div className={`relative ${fullWidth ? 'w-full' : ''} ${className}`} ref={popoverRef}>
-      {/* Trigger Button */}
-      <button
-        type="button"
-        title={`Filter by ${labelSingular}`}
-        onClick={() => setIsOpen((prev) => !prev)}
+      {/* Trigger Control (sibling clear button avoids nested interactive buttons) */}
+      <div
         onPointerMove={handleSpotlightMove}
         onPointerLeave={handleSpotlightLeave}
         className={`${
           fullWidth ? 'w-full' : ''
-        } flex items-center justify-between gap-1.5 px-2.5 h-8 rounded-lg border text-xs font-medium transition-colors select-none whitespace-nowrap ${
+        } flex items-center justify-between gap-1 h-8 rounded-lg border text-xs font-medium transition-colors select-none whitespace-nowrap ${
           selectedValues.length > 0
             ? 'bg-[var(--subject-bg)] border-[var(--subject-border)] text-[var(--subject-accent)] font-semibold'
             : 'bg-[var(--bg-surface)] hover:bg-[var(--bg-inset)] border-[var(--border-hairline)] hover:border-[var(--border-strong)] text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]'
         }`}
       >
-        <div className="flex items-center gap-1.5 min-w-0 flex-1">
-          {icon}
-          <span className="truncate text-left">
-            {selectedValues.length === 0 ? (
-              `All ${labelPlural}`
-            ) : selectedValues.length === 1 ? (
-              options.find((o) => o.value === selectedValues[0])?.label || `${labelSingular}: ${selectedValues[0]}`
-            ) : (
-              `${selectedValues.length} ${labelPlural}`
-            )}
-          </span>
-        </div>
-
-        <div className="flex items-center gap-1 shrink-0 ml-1">
-          {selectedValues.length > 0 && (
-            <span
-              role="button"
-              tabIndex={0}
-              onClick={handleClearAll}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter') handleClearAll(e);
-              }}
-              title={`Clear ${labelPlural.toLowerCase()}`}
-              className="w-4 h-4 rounded-full bg-[var(--action-primary-bg)] hover:bg-rose-600 text-[var(--action-primary-fg)] flex items-center justify-center text-[10px] transition-colors cursor-pointer shrink-0"
-            >
-              <X className="w-2.5 h-2.5" />
+        <button
+          type="button"
+          title={`Filter by ${labelSingular}`}
+          aria-expanded={isOpen}
+          onClick={() => setIsOpen((prev) => !prev)}
+          className="flex items-center justify-between gap-1.5 px-2.5 h-full min-w-0 flex-1"
+        >
+          <span className="flex items-center gap-1.5 min-w-0 flex-1">
+            {icon}
+            <span className="truncate text-left">
+              {selectedValues.length === 0 ? (
+                `All ${labelPlural}`
+              ) : selectedValues.length === 1 ? (
+                options.find((o) => o.value === selectedValues[0])?.label || `${labelSingular}: ${selectedValues[0]}`
+              ) : (
+                `${selectedValues.length} ${labelPlural}`
+              )}
             </span>
-          )}
-
+          </span>
           <ChevronDown
             className={`w-3.5 h-3.5 text-[var(--ink-muted)] shrink-0 transition-transform duration-150 ${
               isOpen ? 'rotate-180' : ''
             }`}
           />
-        </div>
-      </button>
+        </button>
+
+        {selectedValues.length > 0 && (
+          <button
+            type="button"
+            onClick={handleClearAll}
+            aria-label={`Clear ${labelPlural.toLowerCase()}`}
+            title={`Clear ${labelPlural.toLowerCase()}`}
+            className="mr-1.5 w-4 h-4 rounded-full bg-[var(--action-primary-bg)] hover:bg-rose-600 text-[var(--action-primary-fg)] flex items-center justify-center text-[10px] transition-colors cursor-pointer shrink-0"
+          >
+            <X className="w-2.5 h-2.5" />
+          </button>
+        )}
+      </div>
 
       {/* Popover Dropdown */}
       {isOpen && (

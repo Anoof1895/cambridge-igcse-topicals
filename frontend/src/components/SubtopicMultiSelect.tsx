@@ -133,60 +133,59 @@ export const SubtopicMultiSelect: React.FC<SubtopicMultiSelectProps> = ({
 
   return (
     <div className={`relative ${fullWidth ? 'w-full' : ''} ${className}`} ref={popoverRef}>
-      {/* Trigger Button */}
-      <button
-        type="button"
-        title="Filter by subtopics"
-        onClick={() => setIsOpen(prev => !prev)}
+      {/* Trigger Control (sibling clear button avoids nested interactive buttons) */}
+      <div
         onPointerMove={handleSpotlightMove}
         onPointerLeave={handleSpotlightLeave}
         className={`${
           fullWidth ? 'w-full' : 'max-w-[200px] xl:max-w-[260px]'
-        } flex items-center justify-between gap-1.5 px-2.5 h-8 rounded-lg border text-xs font-medium transition-colors select-none whitespace-nowrap ${
+        } flex items-center justify-between gap-1 h-8 rounded-lg border text-xs font-medium transition-colors select-none whitespace-nowrap ${
           selectedSubtopics.length > 0
             ? 'bg-[var(--subject-bg)] border-[var(--subject-border)] text-[var(--subject-accent)] font-semibold'
             : 'bg-[var(--bg-surface)] border-[var(--border-hairline)] hover:border-[var(--border-strong)] hover:bg-[var(--bg-inset)] text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]'
         }`}
       >
-        <div className="flex items-center gap-1.5 min-w-0 flex-1">
-          <BookOpen className="w-3.5 h-3.5 shrink-0" style={{ color: 'var(--subject-accent)' }} />
-          <span
-            className="truncate text-left"
-            title={
-              selectedSubtopics.length === 0
+        <button
+          type="button"
+          title="Filter by subtopics"
+          aria-expanded={isOpen}
+          onClick={() => setIsOpen(prev => !prev)}
+          className="flex items-center justify-between gap-1.5 px-2.5 h-full min-w-0 flex-1"
+        >
+          <span className="flex items-center gap-1.5 min-w-0 flex-1">
+            <BookOpen className="w-3.5 h-3.5 shrink-0" style={{ color: 'var(--subject-accent)' }} />
+            <span
+              className="truncate text-left"
+              title={
+                selectedSubtopics.length === 0
+                  ? 'All Subtopics'
+                  : selectedSubtopics.length === 1
+                  ? selectedSubtopics[0]
+                  : `${selectedSubtopics.length} Subtopics Selected`
+              }
+            >
+              {selectedSubtopics.length === 0
                 ? 'All Subtopics'
                 : selectedSubtopics.length === 1
                 ? selectedSubtopics[0]
-                : `${selectedSubtopics.length} Subtopics Selected`
-            }
-          >
-            {selectedSubtopics.length === 0
-              ? 'All Subtopics'
-              : selectedSubtopics.length === 1
-              ? selectedSubtopics[0]
-              : `${selectedSubtopics.length} Subtopics`}
-          </span>
-        </div>
-
-        <div className="flex items-center gap-1 shrink-0 ml-1">
-          {selectedSubtopics.length > 0 && (
-            <span
-              role="button"
-              tabIndex={0}
-              onClick={handleClearAll}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter') handleClearAll(e);
-              }}
-              title="Clear subtopics"
-              className="w-4 h-4 rounded-full bg-[var(--action-primary-bg)] hover:bg-rose-600 text-[var(--action-primary-fg)] flex items-center justify-center text-[10px] transition-colors cursor-pointer shrink-0"
-            >
-              <X className="w-2.5 h-2.5" />
+                : `${selectedSubtopics.length} Subtopics`}
             </span>
-          )}
-
+          </span>
           <ChevronDown className={`w-3.5 h-3.5 text-[var(--ink-muted)] shrink-0 transition-transform duration-150 ${isOpen ? 'rotate-180' : ''}`} />
-        </div>
-      </button>
+        </button>
+
+        {selectedSubtopics.length > 0 && (
+          <button
+            type="button"
+            onClick={handleClearAll}
+            aria-label="Clear subtopics"
+            title="Clear subtopics"
+            className="mr-1.5 w-4 h-4 rounded-full bg-[var(--action-primary-bg)] hover:bg-rose-600 text-[var(--action-primary-fg)] flex items-center justify-center text-[10px] transition-colors cursor-pointer shrink-0"
+          >
+            <X className="w-2.5 h-2.5" />
+          </button>
+        )}
+      </div>
 
       {/* Popover Dropdown */}
       {isOpen && (

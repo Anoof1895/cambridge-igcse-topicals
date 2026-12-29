@@ -764,8 +764,8 @@ export const DataBookletDrawer: React.FC<DataBookletDrawerProps> = ({
                   </div>
 
                   {!query && periodicView === 'grid' ? (
-                    <div className="overflow-x-auto pb-4">
-                      <div className="min-w-[760px] grid gap-0.5 select-text" style={{ gridTemplateColumns: '24px repeat(18, minmax(0, 1fr))' }}>
+                    <div className="overflow-x-auto pb-4 space-y-2.5">
+                      <div className="min-w-[860px] grid gap-0.5 select-text" style={{ gridTemplateColumns: '24px repeat(18, minmax(0, 1fr))' }}>
                         <div className="h-6 flex items-center justify-center text-[9px] font-mono font-bold text-[var(--ink-caption)]">
                           P\G
                         </div>
@@ -783,6 +783,24 @@ export const DataBookletDrawer: React.FC<DataBookletDrawerProps> = ({
 
                             {Array.from({ length: 18 }, (_, colIndex) => {
                               const groupNum = colIndex + 1;
+                              if ((periodNum === 6 || periodNum === 7) && groupNum === 3) {
+                                const isLanthanoid = periodNum === 6;
+                                return (
+                                  <div
+                                    key={`fblock-ref-${periodNum}`}
+                                    className={`min-h-[50px] p-1 rounded border border-dashed flex flex-col items-center justify-center text-center text-[8.5px] font-mono font-semibold ${
+                                      isLanthanoid
+                                        ? 'border-pink-400/50 text-pink-700 dark:text-pink-300 bg-pink-50/50 dark:bg-pink-500/10'
+                                        : 'border-rose-400/50 text-rose-700 dark:text-rose-300 bg-rose-50/50 dark:bg-rose-500/10'
+                                    }`}
+                                    title={isLanthanoid ? 'Lanthanoids (57–71) shown below' : 'Actinoids (89–103) shown below'}
+                                  >
+                                    <span>{isLanthanoid ? '57–71' : '89–103'}</span>
+                                    <span className="text-[7.5px] opacity-80">{isLanthanoid ? 'La–Lu' : 'Ac–Lr'}</span>
+                                  </div>
+                                );
+                              }
+
                               const element = PERIODIC_ELEMENTS.find(
                                 (e) => e.period === periodNum && (typeof e.group === 'number' ? e.group === groupNum : false)
                               );
@@ -811,7 +829,7 @@ export const DataBookletDrawer: React.FC<DataBookletDrawerProps> = ({
                                   <div className="font-bold font-mono text-xs text-center my-0.5">
                                     {element.symbol}
                                   </div>
-                                  <div className="text-[8px] truncate leading-none opacity-85 text-center">
+                                  <div className="text-[7.5px] truncate leading-none opacity-85 text-center w-full">
                                     {element.name}
                                   </div>
                                 </button>
@@ -819,6 +837,57 @@ export const DataBookletDrawer: React.FC<DataBookletDrawerProps> = ({
                             })}
                           </React.Fragment>
                         ))}
+
+                        {/* f-block spacer + Lanthanoids (57–71) & Actinoids (89–103) rows */}
+                        <div className="col-span-full h-2" />
+                        {(
+                          [
+                            { label: 'La', series: 'lanthanide' as const, title: 'Lanthanoids (57–71)' },
+                            { label: 'Ac', series: 'actinide' as const, title: 'Actinoids (89–103)' },
+                          ] as const
+                        ).map((row) => {
+                          const rowElements = PERIODIC_ELEMENTS.filter((e) => e.group === row.series);
+                          return (
+                            <React.Fragment key={row.series}>
+                              <div
+                                className="flex items-center justify-center text-[9px] font-mono font-bold text-[var(--ink-muted)] border-r border-[var(--border-hairline)]"
+                                title={row.title}
+                              >
+                                {row.label}
+                              </div>
+                              <div className="col-span-2 flex items-center justify-end pr-1.5 text-[9px] font-semibold text-[var(--ink-muted)]">
+                                {row.title.split(' ')[0]}
+                              </div>
+                              {rowElements.map((element) => {
+                                const isSelected = selectedElement?.atomicNumber === element.atomicNumber;
+                                const styleClass = getElementCategoryStyle(element.category);
+                                return (
+                                  <button
+                                    key={`el-${element.atomicNumber}`}
+                                    type="button"
+                                    onClick={() => setSelectedElement(element)}
+                                    className={`min-h-[50px] p-1 rounded border flex flex-col justify-between text-left transition-colors ${styleClass} ${
+                                      isSelected ? 'ring-2 ring-[#C2410C] dark:ring-[#FB923C] z-10' : ''
+                                    }`}
+                                    title={`${element.name} (${element.symbol}) - Z: ${element.atomicNumber}, Ar: ${element.atomicMass}`}
+                                  >
+                                    <div className="flex items-center justify-between w-full text-[9px] font-mono leading-none">
+                                      <span className="font-bold">{element.atomicNumber}</span>
+                                      <span className="text-[8px] opacity-75">{element.atomicMass}</span>
+                                    </div>
+                                    <div className="font-bold font-mono text-xs text-center my-0.5">
+                                      {element.symbol}
+                                    </div>
+                                    <div className="text-[7.5px] truncate leading-none opacity-85 text-center w-full">
+                                      {element.name}
+                                    </div>
+                                  </button>
+                                );
+                              })}
+                              <div className="min-h-[50px] bg-transparent" />
+                            </React.Fragment>
+                          );
+                        })}
                       </div>
                     </div>
                   ) : (

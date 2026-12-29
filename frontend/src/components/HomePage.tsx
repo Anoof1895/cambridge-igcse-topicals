@@ -259,7 +259,7 @@ export const HomePage: React.FC<HomePageProps> = ({
   ];
 
   return (
-    <div className="relative flex-1 overflow-y-auto bg-[var(--bg-paper)] text-[var(--ink-primary)] min-h-0 select-none transition-colors">
+    <main className="relative flex-1 overflow-y-auto bg-[var(--bg-paper)] text-[var(--ink-primary)] min-h-0 select-none transition-colors">
       {/* Editorial Masthead Band */}
       <section className="w-full border-b border-[var(--border-hairline)] bg-[var(--bg-surface)]">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-10">
@@ -620,10 +620,18 @@ export const HomePage: React.FC<HomePageProps> = ({
             >
               Biology 0610
             </button>
+            <span>·</span>
+            <button
+              type="button"
+              onClick={() => onNavigate('computer-science-topical')}
+              className="hover:text-[#0F766E] dark:hover:text-[#2DD4BF] transition-colors font-medium"
+            >
+              Computer Science 0478
+            </button>
           </div>
         </footer>
       </div>
-    </div>
+    </main>
   );
 };
 

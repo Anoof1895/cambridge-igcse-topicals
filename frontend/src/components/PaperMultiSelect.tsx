@@ -81,49 +81,51 @@ export const PaperMultiSelect: React.FC<PaperMultiSelectProps> = ({
 
   return (
     <div className={`relative ${fullWidth ? 'w-full' : ''} ${className}`} ref={popoverRef}>
-      {/* Trigger Button */}
-      <button
-        type="button"
-        title="Filter by Paper Component"
-        onClick={() => setIsOpen((prev) => !prev)}
+      {/* Trigger Control (sibling clear button avoids nested interactive buttons) */}
+      <div
         onPointerMove={handleSpotlightMove}
         onPointerLeave={handleSpotlightLeave}
         className={`${
           fullWidth ? 'w-full' : ''
-        } flex items-center justify-between gap-1.5 px-2.5 h-8 rounded-lg border text-xs font-medium transition-colors select-none active:scale-[0.98] whitespace-nowrap ${
+        } flex items-center justify-between gap-1 h-8 rounded-lg border text-xs font-medium transition-colors select-none whitespace-nowrap ${
           selectedPaperNums.length > 0
             ? 'bg-[var(--subject-bg)] border-[var(--subject-border)] text-[var(--subject-accent)] font-semibold'
             : 'bg-[var(--bg-inset)] hover:border-[var(--border-strong)] border-[var(--border-hairline)] text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]'
         }`}
       >
-        <div className="relative z-10 flex items-center gap-1.5 min-w-0 flex-1">
-          <Layers className="w-3.5 h-3.5 text-[var(--subject-accent)] shrink-0" />
-          <span className="truncate text-left">{summaryLabel}</span>
-        </div>
-
-        <div className="relative z-10 flex items-center gap-1 shrink-0 ml-1">
-          {selectedPaperNums.length > 0 && (
-            <span
-              role="button"
-              tabIndex={0}
-              onClick={(e) => {
-                e.stopPropagation();
-                onChange([]);
-              }}
-              title="Clear paper filter"
-              className="w-4 h-4 rounded-full bg-[var(--bg-surface)] border border-[var(--border-hairline)] hover:bg-rose-500 hover:border-rose-500 hover:text-white text-[var(--ink-muted)] flex items-center justify-center text-[10px] transition-colors cursor-pointer shrink-0"
-            >
-              <X className="w-2.5 h-2.5" />
-            </span>
-          )}
-
+        <button
+          type="button"
+          title="Filter by Paper Component"
+          aria-expanded={isOpen}
+          onClick={() => setIsOpen((prev) => !prev)}
+          className="relative z-10 flex items-center justify-between gap-1.5 px-2.5 h-full min-w-0 flex-1 active:scale-[0.98]"
+        >
+          <span className="flex items-center gap-1.5 min-w-0 flex-1">
+            <Layers className="w-3.5 h-3.5 text-[var(--subject-accent)] shrink-0" />
+            <span className="truncate text-left">{summaryLabel}</span>
+          </span>
           <ChevronDown
             className={`w-3.5 h-3.5 text-[var(--ink-muted)] shrink-0 transition-transform duration-150 ${
               isOpen ? 'rotate-180' : ''
             }`}
           />
-        </div>
-      </button>
+        </button>
+
+        {selectedPaperNums.length > 0 && (
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              onChange([]);
+            }}
+            aria-label="Clear paper filter"
+            title="Clear paper filter"
+            className="relative z-10 mr-1.5 w-4 h-4 rounded-full bg-[var(--bg-surface)] border border-[var(--border-hairline)] hover:bg-rose-500 hover:border-rose-500 hover:text-white text-[var(--ink-muted)] flex items-center justify-center text-[10px] transition-colors cursor-pointer shrink-0"
+          >
+            <X className="w-2.5 h-2.5" />
+          </button>
+        )}
+      </div>
 
       {/* Dropdown Popover Panel */}
       {isOpen && (

@@ -1,4 +1,5 @@
 import React, { useState, useRef, useEffect, useCallback, useMemo } from 'react';
+import { createPortal } from 'react-dom';
 import { 
   ZoomIn, 
   ZoomOut, 
@@ -160,7 +161,7 @@ export const ImageCanvas: React.FC<ImageCanvasProps> = ({
   badgeColor = 'cyan',
   extraBadge,
   placeholderTitle = 'No image available',
-  placeholderMessage = 'Mark scheme for this question is not available in the sample paper.',
+  placeholderMessage = 'This exam image asset could not be loaded.',
   children,
   enableAnnotation = false,
   questionId,
@@ -1393,8 +1394,11 @@ export const ImageCanvas: React.FC<ImageCanvasProps> = ({
       </div>
 
       {/* Full-Screen Lightbox Modal */}
-      {isLightboxOpen && src && !hasError && (
+      {isLightboxOpen && src && !hasError && typeof document !== 'undefined' && createPortal(
         <div
+          role="dialog"
+          aria-modal="true"
+          aria-label={`High-resolution view: ${title}`}
           className="fixed inset-0 z-[70] bg-slate-950/80 flex flex-col"
           onClick={closeLightbox}
         >
@@ -1552,7 +1556,8 @@ export const ImageCanvas: React.FC<ImageCanvasProps> = ({
               </div>
             </div>
           </div>
-        </div>
+        </div>,
+        document.body
       )}
     </div>
   );

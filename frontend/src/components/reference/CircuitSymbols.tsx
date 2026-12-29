@@ -380,8 +380,8 @@ export const CircuitSymbols: React.FC<CircuitSymbolsProps> = ({ searchQuery = ''
 
             {/* Information on the right */}
             <div className="min-w-0 flex-1 space-y-1">
-              <div className="flex items-center justify-between gap-1.5">
-                <span className="text-xs font-bold text-slate-900 dark:text-white truncate">
+              <div className="flex items-start justify-between gap-1.5">
+                <span className="text-xs font-bold text-slate-900 dark:text-white leading-snug">
                   {sym.name}
                 </span>
                 <span

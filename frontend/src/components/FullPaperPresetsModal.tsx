@@ -1,4 +1,5 @@
-import React from 'react';
+import React, { useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import { X, Award, Clock } from 'lucide-react';
 import { MockExamPreset } from '../types';
 
@@ -26,11 +27,26 @@ export const FullPaperPresetsModal: React.FC<FullPaperPresetsModalProps> = ({
   onApplyPreset,
   accentClasses,
 }) => {
+  useEffect(() => {
+    if (!isOpen) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        onClose();
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [isOpen, onClose]);
+
   if (!isOpen) return null;
 
-  return (
+  const modalContent = (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/50"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="presets-modal-title"
+      className="fixed inset-0 z-[70] flex items-center justify-center p-4 bg-slate-950/50"
       onClick={onClose}
     >
       <div
@@ -45,7 +61,7 @@ export const FullPaperPresetsModal: React.FC<FullPaperPresetsModalProps> = ({
               <Award className="w-5 h-5" />
             </div>
             <div>
-              <h3 className="font-editorial text-lg font-semibold text-[var(--ink-primary)] flex items-center gap-2">
+              <h3 id="presets-modal-title" className="font-editorial text-lg font-semibold text-[var(--ink-primary)] flex items-center gap-2">
                 <span>Official Cambridge Exam Presets</span>
                 <span className={`text-[10px] font-mono font-semibold px-2 py-0.5 rounded border ${accentClasses.bgLight} ${accentClasses.text} ${accentClasses.border}`}>
                   Full Paper Mocks
@@ -59,6 +75,7 @@ export const FullPaperPresetsModal: React.FC<FullPaperPresetsModalProps> = ({
           <button
             type="button"
             onClick={onClose}
+            aria-label="Close exam presets modal"
             className="p-1.5 rounded-lg text-[var(--ink-muted)] hover:text-[var(--ink-primary)] hover:bg-[var(--bg-inset)] transition-colors"
           >
             <X className="w-4 h-4" />
@@ -70,32 +87,35 @@ export const FullPaperPresetsModal: React.FC<FullPaperPresetsModalProps> = ({
           {presets.map((preset) => {
             const isSelected = selectedPresetId === preset.id;
             return (
-              <div
+              <button
+                type="button"
                 key={preset.id}
                 onClick={() => {
                   onApplyPreset(preset);
                   onClose();
                 }}
-                className={`group p-3.5 rounded-lg border text-left cursor-pointer transition-colors ${
+                className={`group p-3.5 rounded-lg border text-left cursor-pointer transition-colors w-full flex flex-col justify-between ${
                   isSelected
                     ? `${accentClasses.bgLight} ${accentClasses.border}`
                     : 'bg-[var(--bg-inset)] border-[var(--border-hairline)] hover:border-[var(--border-strong)] hover:bg-[var(--bg-surface)]'
                 }`}
               >
-                <div className="flex items-center justify-between gap-1 mb-1.5">
-                  <span className={`text-xs font-bold ${isSelected ? accentClasses.text : 'text-[var(--ink-primary)]'}`}>
-                    {preset.label}
-                  </span>
-                  <span className="text-xs font-mono font-bold px-1.5 py-0.5 rounded bg-[var(--bg-surface)] border border-[var(--border-hairline)] text-[var(--ink-primary)] tabular-nums">
-                    {preset.targetMarks}m
-                  </span>
+                <div className="w-full">
+                  <div className="flex items-center justify-between gap-1 mb-1.5">
+                    <span className={`text-xs font-bold ${isSelected ? accentClasses.text : 'text-[var(--ink-primary)]'}`}>
+                      {preset.label}
+                    </span>
+                    <span className="text-xs font-mono font-bold px-1.5 py-0.5 rounded bg-[var(--bg-surface)] border border-[var(--border-hairline)] text-[var(--ink-primary)] tabular-nums">
+                      {preset.targetMarks}m
+                    </span>
+                  </div>
+
+                  <p className="text-[11px] text-[var(--ink-muted)] line-clamp-2 mb-2.5">
+                    {preset.description}
+                  </p>
                 </div>
 
-                <p className="text-[11px] text-[var(--ink-muted)] line-clamp-2 mb-2.5">
-                  {preset.description}
-                </p>
-
-                <div className="flex items-center justify-between text-[10px] text-[var(--ink-muted)] pt-2 border-t border-[var(--border-hairline)]">
+                <div className="w-full flex items-center justify-between text-[10px] text-[var(--ink-muted)] pt-2 border-t border-[var(--border-hairline)]">
                   <span className="flex items-center gap-1 font-mono tabular-nums">
                     <Clock className="w-3 h-3" />
                     {preset.durationLabel}
@@ -104,7 +124,7 @@ export const FullPaperPresetsModal: React.FC<FullPaperPresetsModalProps> = ({
                     {preset.isMcqOnly ? 'MCQ Only' : preset.calculatorAllowed === false ? 'Non-Calculator' : 'Theory & Calc'}
                   </span>
                 </div>
-              </div>
+              </button>
             );
           })}
         </div>
@@ -123,4 +143,6 @@ export const FullPaperPresetsModal: React.FC<FullPaperPresetsModalProps> = ({
       </div>
     </div>
   );
+
+  return typeof document !== 'undefined' ? createPortal(modalContent, document.body) : modalContent;
 };

@@ -61,6 +61,12 @@ function serveLocalCropsPlugin(): Plugin {
               return;
             }
           }
+
+          // Return a true 404 instead of falling through to Vite's index.html SPA fallback
+          res.statusCode = 404;
+          res.setHeader('Content-Type', 'text/plain; charset=utf-8');
+          res.end('Asset not found');
+          return;
         }
         next();
       });

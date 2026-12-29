@@ -1,4 +1,5 @@
 import React, { useState, useMemo, useEffect, useCallback } from 'react';
+import { createPortal } from 'react-dom';
 import { 
   ChevronLeft, 
   ChevronRight, 
@@ -48,6 +49,66 @@ interface SplitViewerProps {
   onToggleBookmark: () => void;
   onOpenQuestionList?: () => void;
 }
+
+interface SubpartImageProps {
+  src: string;
+  alt: string;
+  isDarkPaperActive: boolean;
+}
+
+const SubpartImage: React.FC<SubpartImageProps> = ({ src, alt, isDarkPaperActive }) => {
+  const [hasError, setHasError] = useState(false);
+  const [retryKey, setRetryKey] = useState(0);
+
+  useEffect(() => {
+    setHasError(false);
+  }, [src]);
+
+  const resolvedSrc = useMemo(() => {
+    if (!src) return '';
+    if (retryKey === 0) return src;
+    const sep = src.includes('?') ? '&' : '?';
+    return `${src}${sep}retry=${retryKey}`;
+  }, [src, retryKey]);
+
+  if (!resolvedSrc || hasError) {
+    return (
+      <div className="p-6 rounded-md bg-[var(--bg-inset)] border border-[var(--border-hairline)] flex flex-col items-center justify-center text-center gap-2 text-[var(--ink-muted)]">
+        <FileText className="w-5 h-5 opacity-60" />
+        <p className="text-xs font-semibold text-[var(--ink-secondary)]">
+          {alt} Image Not Available
+        </p>
+        <p className="text-[11px] text-[var(--ink-muted)]">
+          Could not load this subpart image asset.
+        </p>
+        <button
+          type="button"
+          onClick={() => {
+            setHasError(false);
+            setRetryKey((k) => k + 1);
+          }}
+          className="mt-1 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-[var(--bg-surface)] hover:bg-[var(--bg-subtle)] border border-[var(--border-hairline)] text-[11px] font-semibold text-[var(--ink-primary)] transition-colors"
+        >
+          <RotateCcw className="w-3 h-3" />
+          <span>Retry</span>
+        </button>
+      </div>
+    );
+  }
+
+  return (
+    <div className={`exam-paper-surface rounded-md overflow-hidden border border-[var(--border-hairline)] ${isDarkPaperActive ? 'bg-[var(--bg-surface)]' : 'bg-white'}`}>
+      <img
+        src={resolvedSrc}
+        alt={alt}
+        crossOrigin="anonymous"
+        onError={() => setHasError(true)}
+        className={`w-full h-auto block select-none ${isDarkPaperActive ? 'exam-paper-dark-invert' : ''}`}
+        loading="lazy"
+      />
+    </div>
+  );
+};
 
 export const SplitViewer: React.FC<SplitViewerProps> = ({
   question,
@@ -216,10 +277,7 @@ export const SplitViewer: React.FC<SplitViewerProps> = ({
           tag === 'INPUT' ||
           tag === 'TEXTAREA' ||
           tag === 'SELECT' ||
-          tag === 'BUTTON' ||
-          tag === 'A' ||
-          activeEl.isContentEditable ||
-          activeEl.closest('[role="button"]')
+          activeEl.isContentEditable
         ) {
           return;
         }
@@ -246,6 +304,19 @@ export const SplitViewer: React.FC<SplitViewerProps> = ({
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [question, isMcq, isMath, isFullQuestionOpen, isMcqAnsweredCorrectly, handleMcqSelect]);
+
+  // Escape dismisses the All Parts drawer
+  useEffect(() => {
+    if (!isFullQuestionOpen) return;
+    const handleEsc = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        setIsFullQuestionOpen(false);
+      }
+    };
+    window.addEventListener('keydown', handleEsc);
+    return () => window.removeEventListener('keydown', handleEsc);
+  }, [isFullQuestionOpen]);
 
   if (!question) {
     return (
@@ -749,8 +820,11 @@ export const SplitViewer: React.FC<SplitViewerProps> = ({
       </div>
 
       {/* Full Question Modal / Drawer */}
-      {isFullQuestionOpen && (
+      {isFullQuestionOpen && typeof document !== 'undefined' && createPortal(
         <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="All Question Parts"
           className="fixed inset-0 z-[60] bg-slate-950/50 flex justify-end select-text"
           onClick={() => setIsFullQuestionOpen(false)}
         >
@@ -781,6 +855,7 @@ export const SplitViewer: React.FC<SplitViewerProps> = ({
               <button
                 type="button"
                 onClick={() => setIsFullQuestionOpen(false)}
+                aria-label="Close all parts drawer"
                 className="w-9 h-9 rounded-lg flex items-center justify-center text-[var(--ink-muted)] hover:text-[var(--ink-primary)] hover:bg-[var(--bg-inset)] transition-colors shrink-0"
               >
                 <X className="w-5 h-5" />
@@ -834,21 +909,18 @@ export const SplitViewer: React.FC<SplitViewerProps> = ({
                         <ExternalLink className="w-3 h-3" />
                       </button>
                     </div>
-                    <div className={`exam-paper-surface rounded-md overflow-hidden border border-[var(--border-hairline)] ${isDarkPaperActive ? 'bg-[var(--bg-surface)]' : 'bg-white'}`}>
-                      <img
-                        src={resolveQuestionImageUrl(sub, activeSubject)}
-                        alt={`Question ${subQNum}`}
-                        crossOrigin="anonymous"
-                        className={`w-full h-auto block select-none ${isDarkPaperActive ? 'exam-paper-dark-invert' : ''}`}
-                        loading="lazy"
-                      />
-                    </div>
+                    <SubpartImage
+                      src={resolveQuestionImageUrl(sub, activeSubject)}
+                      alt={`Question ${subQNum}`}
+                      isDarkPaperActive={isDarkPaperActive}
+                    />
                   </div>
                 );
               })}
             </div>
           </div>
-        </div>
+        </div>,
+        document.body
       )}
     </main>
   );

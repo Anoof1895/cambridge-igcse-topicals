@@ -1,4 +1,5 @@
 import React, { useMemo, useState, useRef, useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import {
   Columns,
   Eye,
@@ -81,6 +82,18 @@ export const TopBar: React.FC<TopBarProps> = ({
     }
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, [isSecondaryPopoverOpen]);
+
+  useEffect(() => {
+    if (!isMobileDrawerOpen) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        setIsMobileDrawerOpen(false);
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [isMobileDrawerOpen]);
 
   const activeSubject: Subject = useMemo(() => {
     if (filters.subject) {
@@ -237,7 +250,11 @@ export const TopBar: React.FC<TopBarProps> = ({
 
   return (
     <>
-      <header className="relative z-30 flex flex-nowrap items-center justify-between gap-2 px-3 h-12 w-full min-w-0 shrink-0 bg-[var(--bg-surface)] border-b border-[var(--border-hairline)] overflow-visible select-none transition-colors">
+      <div
+        role="region"
+        aria-label="Question Filters"
+        className="relative z-30 flex flex-nowrap items-center justify-between gap-2 px-3 h-12 w-full min-w-0 shrink-0 bg-[var(--bg-surface)] border-b border-[var(--border-hairline)] overflow-visible select-none transition-colors"
+      >
         {/* Left Wing: Title & Subject Badge */}
         <div className="flex-1 flex items-center justify-start min-w-0">
           <div className="flex items-center gap-1.5 text-xs font-semibold text-[var(--ink-primary)] shrink-0 whitespace-nowrap">
@@ -689,11 +706,14 @@ export const TopBar: React.FC<TopBarProps> = ({
             </button>
           </div>
         </div>
-      </header>
+      </div>
 
       {/* SLIDE-OVER FILTER DRAWER (< 1536px) */}
-      {isMobileDrawerOpen && (
+      {isMobileDrawerOpen && typeof document !== 'undefined' && createPortal(
         <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Filter Questions"
           className="fixed inset-0 z-[60] bg-slate-950/50 2xl:hidden flex justify-end"
           onClick={() => setIsMobileDrawerOpen(false)}
         >
@@ -726,6 +746,7 @@ export const TopBar: React.FC<TopBarProps> = ({
                 <button
                   type="button"
                   onClick={() => setIsMobileDrawerOpen(false)}
+                  aria-label="Close filters"
                   className="w-8 h-8 rounded-lg flex items-center justify-center text-[var(--ink-muted)] hover:text-[var(--ink-primary)] hover:bg-[var(--bg-inset)] transition-colors"
                 >
                   <X className="w-5 h-5" />
@@ -1021,7 +1042,8 @@ export const TopBar: React.FC<TopBarProps> = ({
               </button>
             </div>
           </div>
-        </div>
+        </div>,
+        document.body
       )}
     </>
   );

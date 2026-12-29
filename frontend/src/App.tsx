@@ -224,6 +224,38 @@ const normalizeQuestions = (data: unknown[]): QuestionItem[] => {
   });
 };
 
+const createDefaultFilters = (syllabusEra: SyllabusEra = 'all'): FilterState => ({
+  syllabusEra,
+  hideObsolete: true,
+  selectedTier: 'extended',
+  variant: 'all',
+  selectedUnits: [],
+  selectedSubtopics: [],
+  selectedYears: [],
+  selectedSeries: [],
+  searchQuery: '',
+  statusFilter: 'all',
+  questionType: 'all',
+  bookmarkedOnly: false,
+});
+
+const getSubjectFromView = (view: AppView): Subject => {
+  if (view.startsWith('physics')) return 'physics';
+  if (view.startsWith('biology')) return 'biology';
+  if (view.startsWith('computer-science')) return 'computer-science';
+  if (view.startsWith('chemistry')) return 'chemistry';
+  return 'mathematics';
+};
+
+const isValidUnitForSubject = (unit: string, subject: Subject): boolean => {
+  const numMatch = unit.match(/(\d+)/);
+  if (!numMatch) return false;
+  const num = Number(numMatch[1]);
+  if (subject === 'computer-science') return num === 1 || num === 2;
+  if (subject === 'mathematics') return num >= 1 && num <= 4;
+  return num === 1 || num === 2 || num === 3 || num === 4 || num === 6;
+};
+
 export const App: React.FC = () => {
   const [mathQuestions, setMathQuestions] = useState<QuestionItem[] | null>(null);
   const [physQuestions, setPhysQuestions] = useState<QuestionItem[] | null>(null);
@@ -266,23 +298,18 @@ export const App: React.FC = () => {
   }, [activeSubject, setSubjectTheme]);
 
   const handleNavigate = useCallback((view: AppView) => {
-    const nextSubject: Subject = view.startsWith('physics')
-      ? 'physics'
-      : view.startsWith('biology')
-      ? 'biology'
-      : view.startsWith('computer-science')
-      ? 'computer-science'
-      : view.startsWith('chemistry')
-      ? 'chemistry'
-      : 'mathematics';
-
+    const nextSubject: Subject = view === 'home' ? activeSubject : getSubjectFromView(view);
     const isSameSubject = nextSubject === activeSubject;
     const targetQ = isSameSubject ? selectedQuestionId : null;
 
-    setCurrentView(view);
     if (!isSameSubject) {
+      prevSubjectRef.current = nextSubject;
+      setActiveTab('all');
+      setFilters((prev) => createDefaultFilters(prev.syllabusEra || 'all'));
       setSelectedQuestionId(null);
     }
+
+    setCurrentView(view);
 
     if (view === 'mathematics-topical') {
       window.location.hash = targetQ ? `#/mathematics/topical?q=${encodeURIComponent(targetQ)}` : '#/mathematics/topical';
@@ -313,12 +340,31 @@ export const App: React.FC = () => {
   useEffect(() => {
     const handleHashChange = () => {
       const { view, questionId, urlFilters } = parseHashRoute();
-      setCurrentView((prev) => (prev !== view ? view : prev));
-      if (questionId) {
+      const nextSubject = view === 'home' ? prevSubjectRef.current : getSubjectFromView(view);
+      const subjectChanged = view !== 'home' && nextSubject !== prevSubjectRef.current;
+
+      if (subjectChanged) {
+        prevSubjectRef.current = nextSubject;
+        setActiveTab(urlFilters.bookmarkedOnly ? 'bookmarked' : 'all');
+        setSelectedQuestionId(questionId);
+      } else if (questionId) {
         setSelectedQuestionId(questionId);
       }
-      if (Object.keys(urlFilters).length > 0) {
-        setFilters((prev) => ({ ...prev, ...urlFilters }));
+
+      setCurrentView((prev) => (prev !== view ? view : prev));
+
+      if (subjectChanged || Object.keys(urlFilters).length > 0) {
+        const sanitizedFilters: Partial<FilterState> = { ...urlFilters };
+        if (sanitizedFilters.selectedUnits) {
+          sanitizedFilters.selectedUnits = sanitizedFilters.selectedUnits.filter((u) =>
+            isValidUnitForSubject(u, nextSubject)
+          );
+        }
+
+        setFilters((prev) => ({
+          ...(subjectChanged ? createDefaultFilters(prev.syllabusEra || 'all') : prev),
+          ...sanitizedFilters,
+        }));
         if (urlFilters.bookmarkedOnly !== undefined) {
           setActiveTab(urlFilters.bookmarkedOnly ? 'bookmarked' : 'all');
         }
@@ -365,7 +411,7 @@ export const App: React.FC = () => {
     return mathQuestions || [];
   }, [activeSubject, mathQuestions, physQuestions, chemQuestions, bioQuestions, csQuestions]);
 
-  // Persist viewMode across page reloads (defaults to 'split' on desktop screens if no saved preference)
+  // Persist viewMode across page reloads (defaults to 'question-only' for anti-spoil practice)
   const [viewMode, setViewMode] = useState<ViewMode>(() => {
     try {
       const saved = localStorage.getItem('igcse_view_mode');
@@ -373,9 +419,6 @@ export const App: React.FC = () => {
       if (saved === 'question-only' || saved === 'question') return 'question-only';
       if (saved === 'ms-only' || saved === 'mark_scheme') return 'ms-only';
     } catch {}
-    if (typeof window !== 'undefined' && window.innerWidth >= 768) {
-      return 'split';
-    }
     return 'question-only';
   });
 
@@ -737,6 +780,7 @@ export const App: React.FC = () => {
   // Sync active filters and selected question ID to URL hash search params in topical view
   useEffect(() => {
     if (!currentView.endsWith('-topical')) return;
+    if (prevSubjectRef.current !== activeSubject) return;
 
     const basePath = currentView === 'mathematics-topical'
       ? '#/mathematics/topical'
@@ -1341,7 +1385,7 @@ export const App: React.FC = () => {
           )}
 
           {currentView.endsWith('-test-maker') && (
-            <div className={`flex-1 min-h-0 w-full overflow-hidden flex flex-col relative z-10 transition-[margin] duration-200 ${
+            <div className={`flex-1 min-h-0 w-full overflow-hidden flex flex-col relative transition-[margin] duration-200 ${
               isDataBookletOpen ? (isDataBookletExpanded ? '2xl:mr-[960px] md:mr-[500px] lg:mr-[560px]' : 'md:mr-[500px] lg:mr-[560px]') : ''
             }`}>
               <CanvasErrorBoundary onResetFilters={handleResetFilters}>
@@ -1364,7 +1408,7 @@ export const App: React.FC = () => {
           )}
 
           {currentView.endsWith('-topical') && (
-            <div className={`flex-1 min-h-0 w-full overflow-visible flex flex-col relative z-20 transition-[margin] duration-200 ${
+            <div className={`flex-1 min-h-0 w-full overflow-visible flex flex-col relative transition-[margin] duration-200 ${
               isDataBookletOpen ? (isDataBookletExpanded ? '2xl:mr-[960px] md:mr-[500px] lg:mr-[560px]' : 'md:mr-[500px] lg:mr-[560px]') : ''
             }`}>
               {/* Top Filter & Search Bar */}

@@ -93,9 +93,9 @@ const DEFAULT_EXAM_TITLES: Record<Subject, string> = {
 };
 
 const TARGET_PRESETS = [
-  { marks: 20, label: '20m', desc: 'Quiz' },
-  { marks: 40, label: '40m', desc: 'Homework' },
-  { marks: 50, label: '50m', desc: 'Test' },
+  { marks: 20, label: '20 pts', desc: 'Quiz' },
+  { marks: 40, label: '40 pts', desc: 'Homework' },
+  { marks: 50, label: '50 pts', desc: 'Test' },
 ];
 
 export const TestMakerPage: React.FC<TestMakerPageProps> = ({
@@ -751,6 +751,16 @@ export const TestMakerPage: React.FC<TestMakerPageProps> = ({
       // Ignore key events if the user is interacting with form inputs, selects, buttons, or checkboxes
       const target = e.target as HTMLElement | null;
       const tagName = target?.tagName?.toUpperCase();
+      // Escape closes open popovers or presets modal even if a toolbar button holds focus
+      if (e.key === 'Escape') {
+        if (isFilterPopoverOpen || isPresetsModalOpen) {
+          e.preventDefault();
+          setIsFilterPopoverOpen(false);
+          setIsPresetsModalOpen(false);
+        }
+        return;
+      }
+
       if (
         tagName === 'INPUT' ||
         tagName === 'TEXTAREA' ||
@@ -760,13 +770,6 @@ export const TestMakerPage: React.FC<TestMakerPageProps> = ({
         target?.closest('button, select, input, textarea, [role="checkbox"]') ||
         target?.isContentEditable
       ) {
-        return;
-      }
-
-      // Escape closes open popovers or presets modal (MockSittingModal handles its own Escape with confirmation)
-      if (e.key === 'Escape') {
-        setIsFilterPopoverOpen(false);
-        setIsPresetsModalOpen(false);
         return;
       }
 
@@ -834,17 +837,40 @@ export const TestMakerPage: React.FC<TestMakerPageProps> = ({
     return cartQuestions.some((q) => q.calculator_allowed === false);
   }, [cartQuestions]);
 
-  // Topic distribution breakdown in cart
+  // Topic distribution breakdown in cart (Largest Remainder Method ensures exact 100% sum)
   const topicDistribution = useMemo(() => {
     const map = new Map<string, number>();
     cartQuestions.forEach((q) => {
       const topicName = q.topic || 'General';
       map.set(topicName, (map.get(topicName) || 0) + (q.marks || 1));
     });
-    return Array.from(map.entries()).map(([name, marks]) => ({
-      name,
-      marks,
-      percent: totalCartMarks > 0 ? Math.round((marks / totalCartMarks) * 100) : 0,
+    const entries = Array.from(map.entries()).map(([name, marks]) => ({ name, marks }));
+    if (totalCartMarks <= 0 || entries.length === 0) {
+      return entries.map((e) => ({ ...e, percent: 0 }));
+    }
+
+    const withExact = entries.map((entry, idx) => {
+      const exact = (entry.marks / totalCartMarks) * 100;
+      const floored = Math.floor(exact);
+      return {
+        ...entry,
+        idx,
+        floored,
+        remainder: exact - floored,
+      };
+    });
+
+    let remaining = 100 - withExact.reduce((sum, item) => sum + item.floored, 0);
+    const byRemainder = [...withExact].sort((a, b) => b.remainder - a.remainder);
+    const bonusByIdx = new Set<number>();
+    for (let i = 0; i < remaining && i < byRemainder.length; i++) {
+      bonusByIdx.add(byRemainder[i].idx);
+    }
+
+    return withExact.map((item) => ({
+      name: item.name,
+      marks: item.marks,
+      percent: item.floored + (bonusByIdx.has(item.idx) ? 1 : 0),
     }));
   }, [cartQuestions, totalCartMarks]);
 
@@ -1731,8 +1757,11 @@ export const TestMakerPage: React.FC<TestMakerPageProps> = ({
         {totalPages > 1 && (
           <div className="h-10 px-3 border-t border-[var(--border-hairline)] bg-[var(--bg-surface)] flex items-center justify-between shrink-0 text-xs text-[var(--ink-muted)]">
             <button
+              type="button"
               onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
               disabled={currentPage <= 1}
+              aria-label="Previous page"
+              title="Previous page"
               className="p-1 rounded hover:bg-[var(--bg-inset)] text-[var(--ink-secondary)] disabled:opacity-30 disabled:pointer-events-none transition-colors"
             >
               <ChevronLeft className="w-4 h-4" />
@@ -1741,8 +1770,11 @@ export const TestMakerPage: React.FC<TestMakerPageProps> = ({
               Page {currentPage} of {totalPages}
             </span>
             <button
+              type="button"
               onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
               disabled={currentPage >= totalPages}
+              aria-label="Next page"
+              title="Next page"
               className="p-1 rounded hover:bg-[var(--bg-inset)] text-[var(--ink-secondary)] disabled:opacity-30 disabled:pointer-events-none transition-colors"
             >
               <ChevronRight className="w-4 h-4" />
@@ -2335,14 +2367,14 @@ export const TestMakerPage: React.FC<TestMakerPageProps> = ({
                   );
                 })}
               </div>
-              <div className="flex flex-wrap gap-1 max-h-12 overflow-y-auto">
+              <div className="flex flex-wrap gap-1">
                 {topicDistribution.map((t) => (
                   <span
                     key={t.name}
-                    className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-[var(--bg-inset)] border border-[var(--border-hairline)] text-[9px] text-[var(--ink-secondary)] truncate max-w-[170px]"
-                    title={`${t.name}: ${t.marks}m (${t.percent}%)`}
+                    className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-[var(--bg-inset)] border border-[var(--border-hairline)] text-[9px] text-[var(--ink-secondary)] max-w-full"
+                    title={`${t.name}: ${t.marks} marks (${t.percent}%)`}
                   >
-                    <span className="truncate">{t.name}</span>
+                    <span className="truncate max-w-[140px]">{t.name}</span>
                     <span className="font-mono tabular-nums font-bold text-[var(--ink-muted)] shrink-0">{t.percent}%</span>
                   </span>
                 ))}
@@ -2502,12 +2534,12 @@ export const TestMakerPage: React.FC<TestMakerPageProps> = ({
                 {totalCartMarks < targetMarks && totalCartMarks > 0 ? (
                   <>
                     <Sparkles className="w-3.5 h-3.5" />
-                    <span>Fill Remaining ({targetMarks - totalCartMarks}m)</span>
+                    <span>Fill Remaining ({targetMarks - totalCartMarks} marks)</span>
                   </>
                 ) : (
                   <>
                     <Zap className="w-3.5 h-3.5" />
-                    <span>Auto-Generate ({targetMarks}m)</span>
+                    <span>Auto-Generate ({targetMarks} marks)</span>
                   </>
                 )}
               </button>

@@ -173,7 +173,7 @@ export const BiologyReference: React.FC<BiologyReferenceProps> = ({ searchQuery 
                   Visual Color Progression
                 </span>
 
-                <div className="p-3 rounded-lg bg-slate-50 dark:bg-white/[0.03] border border-slate-200/80 dark:border-white/[0.06] flex items-center gap-2 overflow-x-auto">
+                <div className="p-3 rounded-lg bg-slate-50 dark:bg-white/[0.03] border border-slate-200/80 dark:border-white/[0.06] flex flex-wrap items-center gap-2">
                   {progression.map((step, idx) => (
                     <React.Fragment key={step.label + step.sublabel}>
                       {idx > 0 && (

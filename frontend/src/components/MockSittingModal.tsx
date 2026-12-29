@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
+import { createPortal } from 'react-dom';
 import {
   X,
   Play,
@@ -215,12 +216,16 @@ export const MockSittingModal: React.FC<MockSittingModalProps> = ({
   const subjectCode = subjectSlugToCode(subject);
   const subjectSlug = subjectCodeToSlug(subjectCode);
   const subjectTheme = getCanonicalSubjectTheme(subjectSlug);
-  const isNonCalc = subjectCode === '0580' && activeQuestion.calculator_allowed === false;
+  const isNonCalc =
+    activeQuestion.calculator_allowed === false || Boolean(activeMeta?.isNonCalc);
 
-  return (
+  const modalContent = (
     <div
       ref={containerRef}
-      className="fixed inset-0 z-50 flex flex-col bg-[var(--bg-paper)] text-[var(--ink-primary)] select-none overflow-hidden"
+      role="dialog"
+      aria-modal="true"
+      aria-label={`Mock Exam Room: ${title}`}
+      className="fixed inset-0 z-[70] flex flex-col bg-[var(--bg-paper)] text-[var(--ink-primary)] select-none overflow-hidden"
     >
       {/* Top Examination HUD Header */}
       <header className="h-14 px-4 bg-[var(--bg-surface)] border-b border-[var(--border-hairline)] flex items-center justify-between shrink-0 gap-3 z-20">
@@ -379,7 +384,7 @@ export const MockSittingModal: React.FC<MockSittingModalProps> = ({
       </nav>
 
       {/* Main Examination Question Viewing Workspace */}
-      <main className="flex-1 flex flex-col md:flex-row overflow-hidden relative">
+      <div className="flex-1 flex flex-col md:flex-row overflow-hidden relative">
         <div className="flex-1 flex flex-col h-full overflow-hidden border-r border-[var(--border-hairline)]">
           {/* Question Meta Bar */}
           <div className="h-11 px-4 bg-[var(--bg-surface)] border-b border-[var(--border-hairline)] flex items-center justify-between shrink-0 text-xs">
@@ -434,6 +439,8 @@ export const MockSittingModal: React.FC<MockSittingModalProps> = ({
               badgeText={`${activeQuestion.marks}m`}
               badgeColor={subjectTheme.badgeColor}
               activeSubject={subjectSlug}
+              placeholderTitle="Question Image Not Available"
+              placeholderMessage="Could not load this question image asset."
               enableAnnotation={true}
               questionId={activeQuestion.id}
             />
@@ -547,7 +554,7 @@ export const MockSittingModal: React.FC<MockSittingModalProps> = ({
             </div>
           </div>
         )}
-      </main>
+      </div>
 
       {/* Bottom Paging Toolbar */}
       <footer className="h-12 px-4 bg-[var(--bg-surface)] border-t border-[var(--border-hairline)] flex items-center justify-between shrink-0 text-xs z-20">
@@ -673,4 +680,6 @@ export const MockSittingModal: React.FC<MockSittingModalProps> = ({
       )}
     </div>
   );
+
+  return typeof document !== 'undefined' ? createPortal(modalContent, document.body) : modalContent;
 };
