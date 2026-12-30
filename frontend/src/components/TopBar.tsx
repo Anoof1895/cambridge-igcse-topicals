@@ -257,7 +257,8 @@ export const TopBar: React.FC<TopBarProps> = ({
         <div className="flex-1 flex items-center justify-start min-w-0">
           <div className="flex items-center gap-1.5 text-xs font-semibold text-[var(--ink-primary)] shrink-0 whitespace-nowrap">
             <span className="hidden sm:inline">Topical Explorer</span>
-            <span className={`px-1.5 py-0.5 rounded text-[10px] font-mono tabular-nums border ${subjectTheme.badgeClass}`}>
+            <span className="text-xs font-mono tabular-nums font-medium text-[var(--ink-muted)]">
+              <span aria-hidden="true" className="hidden sm:inline mr-1.5 text-[var(--border-strong)]">&middot;</span>
               {selectedSubject}
             </span>
           </div>

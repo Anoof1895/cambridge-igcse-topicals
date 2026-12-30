@@ -6,8 +6,6 @@ import {
   ChevronRight,
   List,
   X,
-  Calculator,
-  Ban,
   AlertTriangle
 } from 'lucide-react';
 import { QuestionItem, MasteryStatus, Subject } from '../types';
@@ -114,7 +112,7 @@ export const getStatusConfig = (status: MasteryStatus = 'unattempted') => {
       return {
         label: status === 'correct' ? 'Correct' : 'Mastered',
         shortLabel: status === 'correct' ? 'Correct' : 'Mastered',
-        bg: 'bg-[#F0FDF4] hover:bg-emerald-100/80 dark:bg-emerald-500/15 dark:hover:bg-emerald-500/25 text-[#15803D] dark:text-[#4ADE80] border-[#BBF7D0] dark:border-emerald-500/30',
+        bg: 'text-[#15803D] dark:text-[#4ADE80] hover:bg-[#F0FDF4] dark:hover:bg-emerald-500/15 border-transparent',
         dot: 'bg-[#15803D] dark:bg-[#4ADE80]',
       };
     case 'review':
@@ -122,15 +120,15 @@ export const getStatusConfig = (status: MasteryStatus = 'unattempted') => {
       return {
         label: status === 'incorrect' ? 'Incorrect' : 'Review Needed',
         shortLabel: status === 'incorrect' ? 'Incorrect' : 'Review',
-        bg: 'bg-amber-50 hover:bg-amber-100/80 dark:bg-amber-500/15 dark:hover:bg-amber-500/25 text-amber-800 dark:text-amber-300 border-amber-200 dark:border-amber-500/30',
-        dot: 'bg-amber-600 dark:bg-amber-400',
+        bg: 'text-[#B45309] dark:text-[#FBBF24] hover:bg-[#FFFBEB] dark:hover:bg-amber-500/15 border-transparent',
+        dot: 'bg-[#B45309] dark:bg-[#FBBF24]',
       };
     case 'unattempted':
     default:
       return {
         label: 'Unattempted',
         shortLabel: 'Unattempted',
-        bg: 'bg-[var(--bg-inset)] hover:bg-[var(--bg-subtle)] text-[var(--ink-muted)] border-[var(--border-hairline)]',
+        bg: 'text-[var(--ink-muted)] hover:text-[var(--ink-primary)] hover:bg-[var(--bg-subtle)] border-transparent',
         dot: 'bg-slate-400 dark:bg-slate-500',
       };
   }
@@ -359,40 +357,34 @@ export const QuestionList: React.FC<QuestionListProps> = ({
         </div>
 
         {/* Header Tabs: All vs Bookmarked */}
-        <div className="p-2 border-b border-[var(--border-hairline)] bg-[var(--bg-surface)] flex items-center gap-1.5 shrink-0">
+        <div className="p-2 border-b border-[var(--border-hairline)] bg-[var(--bg-surface)] flex items-center gap-1 shrink-0">
           <button
             type="button"
             onClick={() => onTabChange('all')}
-            className={`flex-1 flex items-center justify-center gap-1.5 py-1.5 px-2 rounded-lg text-xs font-semibold transition-colors border whitespace-nowrap ${
+            className={`flex-1 flex items-center justify-center gap-1.5 py-1.5 px-2 rounded-md text-xs font-semibold transition-colors whitespace-nowrap ${
               activeTab === 'all'
-                ? 'bg-[var(--action-primary-bg)] text-[var(--action-primary-fg)] border-transparent'
-                : 'text-[var(--ink-muted)] hover:text-[var(--ink-primary)] hover:bg-[var(--bg-inset)] border-transparent'
+                ? 'bg-[var(--action-primary-bg)] text-[var(--action-primary-fg)]'
+                : 'text-[var(--ink-muted)] hover:text-[var(--ink-primary)] hover:bg-[var(--bg-inset)]'
             }`}
           >
             <span>All</span>
-            <span
-              className={`text-[10px] font-mono tabular-nums px-1.5 py-0.5 rounded ${
-                activeTab === 'all'
-                  ? 'bg-white/15 dark:bg-slate-900/15 text-current'
-                  : 'bg-[var(--bg-inset)] text-[var(--ink-secondary)]'
-              }`}
-            >
-              {totalQuestionsCount !== undefined ? totalQuestionsCount : questions.length}
+            <span className="text-[11px] font-mono tabular-nums font-medium opacity-75">
+              {(totalQuestionsCount !== undefined ? totalQuestionsCount : questions.length).toLocaleString()}
             </span>
           </button>
 
           <button
             type="button"
             onClick={() => onTabChange('bookmarked')}
-            className={`flex-1 flex items-center justify-center gap-1.5 py-1.5 px-2 rounded-lg text-xs font-semibold transition-colors border whitespace-nowrap ${
+            className={`flex-1 flex items-center justify-center gap-1.5 py-1.5 px-2 rounded-md text-xs font-semibold transition-colors whitespace-nowrap ${
               activeTab === 'bookmarked'
-                ? 'bg-amber-50 dark:bg-amber-500/15 text-amber-800 dark:text-amber-300 border-amber-300 dark:border-amber-500/35'
-                : 'text-[var(--ink-muted)] hover:text-[var(--ink-primary)] hover:bg-[var(--bg-inset)] border-transparent'
+                ? 'bg-[var(--action-primary-bg)] text-[var(--action-primary-fg)]'
+                : 'text-[var(--ink-muted)] hover:text-[var(--ink-primary)] hover:bg-[var(--bg-inset)]'
             }`}
           >
             <Bookmark className={`w-3.5 h-3.5 shrink-0 ${(subjectBookmarksCount ?? bookmarks.size) > 0 ? 'fill-amber-500 text-amber-500' : ''}`} />
             <span>Bookmarked</span>
-            <span className="text-[10px] font-mono tabular-nums px-1.5 py-0.5 rounded bg-[var(--bg-inset)] text-[var(--ink-secondary)]">
+            <span className="text-[11px] font-mono tabular-nums font-medium opacity-75">
               {subjectBookmarksCount ?? bookmarks.size}
             </span>
           </button>
@@ -468,61 +460,46 @@ export const QuestionList: React.FC<QuestionListProps> = ({
                       : 'bg-[var(--bg-surface)] border-[var(--border-hairline)] border-l-transparent hover:bg-[var(--bg-subtle)] hover:border-l-[var(--border-strong)] text-[var(--ink-secondary)]'
                   }`}
                 >
-                  {/* Top Row: Q Number, Mark Badge, Type Pill, Calc Pill, Bookmark Action */}
+                  {/* Top Row: Q Number, Marks, Type/Calc (plain typography) & Bookmark */}
                   <div className="flex items-center justify-between gap-1.5">
-                    <div className="flex items-center gap-1.5 flex-wrap min-w-0">
-                      <span className={`font-mono tabular-nums font-bold text-sm tracking-tight ${isSelected ? qTheme.textClass : 'text-[var(--ink-primary)]'}`}>
+                    <div className="flex items-center gap-1.5 min-w-0 text-xs">
+                      <span className={`font-mono tabular-nums font-bold text-[13px] tracking-tight ${isSelected ? qTheme.textClass : 'text-[var(--ink-primary)]'}`}>
                         Q{qNumDisplay}
                       </span>
 
-                      <span className="font-mono tabular-nums text-[10px] font-semibold px-1.5 py-0.5 rounded bg-[var(--bg-inset)] text-[var(--ink-secondary)] border border-[var(--border-hairline)]">
+                      <span aria-hidden="true" className="text-[var(--border-strong)]">&middot;</span>
+
+                      <span className="font-mono tabular-nums text-[11px] font-medium text-[var(--ink-secondary)]">
                         {marks}m
                       </span>
 
-                      {isMath && (
-                        meta.isNonCalc ? (
+                      {isMath && meta.isNonCalc && (
+                        <>
+                          <span aria-hidden="true" className="text-[var(--border-strong)]">&middot;</span>
                           <span
                             title="2025+ Non-Calculator Paper (Paper 1 & Paper 2)"
-                            className="flex items-center gap-1 text-[9px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded bg-rose-50 dark:bg-rose-500/15 text-rose-700 dark:text-rose-300 border border-rose-200 dark:border-rose-500/30"
+                            className="text-[11px] font-medium text-rose-700 dark:text-rose-400"
                           >
-                            <Ban className="w-2.5 h-2.5" />
                             Non-Calc
                           </span>
-                        ) : (
-                          <span
-                            title="Calculator Allowed Paper"
-                            className="flex items-center gap-1 text-[9px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded bg-[#F0FDF4] dark:bg-emerald-500/15 text-[#15803D] dark:text-[#4ADE80] border border-[#BBF7D0] dark:border-emerald-500/30"
-                          >
-                            <Calculator className="w-2.5 h-2.5" />
-                            Calc
-                          </span>
-                        )
+                        </>
                       )}
 
                       {!isMath && (
-                        <span
-                          className={`text-[9px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded border ${
-                            qType === 'mcq'
-                              ? 'bg-[#FAF5FF] dark:bg-purple-500/15 text-[#7E22CE] dark:text-[#C084FC] border-[#E9D5FF] dark:border-purple-400/35'
-                              : 'bg-[#EFF6FF] dark:bg-blue-500/15 text-[#1D4ED8] dark:text-[#60A5FA] border-[#BFDBFE] dark:border-blue-400/35'
-                          }`}
-                        >
-                          {qType === 'mcq' ? 'MCQ' : 'Theory'}
-                        </span>
-                      )}
-
-                      {meta.tier && (
-                        <span className="text-[9px] font-semibold capitalize px-1.5 py-0.5 rounded border bg-[var(--bg-inset)] text-[var(--ink-muted)] border-[var(--border-hairline)]">
-                          {meta.tier}
-                        </span>
+                        <>
+                          <span aria-hidden="true" className="text-[var(--border-strong)]">&middot;</span>
+                          <span className="text-[11px] font-medium text-[var(--ink-muted)]">
+                            {qType === 'mcq' ? 'MCQ' : 'Theory'}
+                          </span>
+                        </>
                       )}
 
                       {meta.isObsolete && (
                         <span
-                          className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-semibold bg-amber-50 dark:bg-amber-500/15 text-amber-800 dark:text-amber-300 border border-amber-200 dark:border-amber-500/30 shrink-0"
+                          className="inline-flex items-center gap-0.5 text-[10px] font-medium text-amber-700 dark:text-amber-400 shrink-0"
                           title={q.obsolete_reason || meta.obsoleteReason || 'Tests content removed in official Cambridge syllabus revisions'}
                         >
-                          <AlertTriangle className="w-2.5 h-2.5 shrink-0" />
+                          <AlertTriangle className="w-3 h-3 shrink-0" />
                           <span>Obsolete</span>
                         </span>
                       )}
@@ -546,19 +523,20 @@ export const QuestionList: React.FC<QuestionListProps> = ({
                     </div>
                   </div>
 
-                  {/* Sub-row: Cambridge Component and Series Tag */}
+                  {/* Sub-row: Cambridge Component, Series & Tier */}
                   <div className="text-[11px] tabular-nums text-[var(--ink-muted)] font-medium mt-1 flex items-center gap-1.5">
-                    <span className="font-mono font-semibold text-[var(--ink-primary)]">
+                    <span className="font-mono text-[var(--ink-secondary)]">
                       {meta.paperLabel}
                     </span>
-                    <span>·</span>
+                    <span aria-hidden="true">&middot;</span>
                     <span className="font-mono">
                       {meta.seriesTag}
                     </span>
-                    {meta.year && (
-                      <span className="text-[10px] text-[var(--ink-caption)]">
-                        ({meta.year})
-                      </span>
+                    {meta.tier && (
+                      <>
+                        <span aria-hidden="true">&middot;</span>
+                        <span className="capitalize">{meta.tier}</span>
+                      </>
                     )}
                   </div>
 
@@ -574,8 +552,8 @@ export const QuestionList: React.FC<QuestionListProps> = ({
                     {isSelected ? rawSubtopic : (cleanedSubtopic || rawSubtopic)}
                   </div>
 
-                  {/* Bottom Row: Status Pill */}
-                  <div className="flex items-center justify-between pt-2 mt-2 border-t border-[var(--border-hairline)] text-[10px]">
+                  {/* Bottom Row: Quiet Status Trigger */}
+                  <div className="flex items-center justify-between pt-1.5 mt-1.5 border-t border-[var(--border-hairline)]/60 text-[11px]">
                     <button
                       type="button"
                       onClick={(e) => {
@@ -583,7 +561,7 @@ export const QuestionList: React.FC<QuestionListProps> = ({
                         onCycleStatus(q.id);
                       }}
                       title={`Status: ${statusCfg.label}. Click to cycle: Unattempted -> Review Needed -> Mastered`}
-                      className={`flex items-center gap-1.5 px-2 py-0.5 rounded font-medium border transition-colors ${statusCfg.bg}`}
+                      className={`-ml-1.5 flex items-center gap-1.5 px-1.5 py-0.5 rounded font-medium border transition-colors ${statusCfg.bg}`}
                     >
                       <span className={`w-1.5 h-1.5 rounded-full ${statusCfg.dot}`} />
                       <span>{statusCfg.label}</span>

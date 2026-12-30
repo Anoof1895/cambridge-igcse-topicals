@@ -360,67 +360,75 @@ export const SplitViewer: React.FC<SplitViewerProps> = ({
             </span>
           </button>
 
-          {/* Cambridge Question ID Badge (shown on desktop >= 1024px) */}
-          <span className={`hidden lg:inline-flex font-mono tabular-nums font-bold text-xs tracking-tight px-2 py-0.5 rounded border shrink-0 ${subjectQBadgeClass}`}>
+          {/* Cambridge Question ID & Metadata (editorial middot typography, zero pill soup) */}
+          <span className={`hidden lg:inline font-mono tabular-nums font-bold text-xs tracking-tight shrink-0 ${subjectUnitTextClass}`}>
             {meta?.paperLabel ? `${meta.paperLabel} · ${meta.seriesTag} · Q${qNumDisplay}` : `Q${qNumDisplay}`}
           </span>
 
-          {/* Calculator Pill (Mathematics 0580 only) */}
-          {isMath && meta && (
-            <span
-              className={`px-2 py-0.5 rounded text-[10.5px] font-mono font-semibold border shrink-0 transition-colors ${
-                meta.isNonCalc
-                  ? 'bg-rose-50 dark:bg-rose-500/15 text-rose-700 dark:text-rose-300 border-rose-200 dark:border-rose-500/30'
-                  : 'bg-emerald-50 dark:bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-500/30'
-              }`}
-              title={meta.isNonCalc ? 'Non-Calculator Paper (Cambridge 0580 P1 & P2 2025+)' : 'Calculator Permitted'}
-            >
-              {meta.isNonCalc ? 'Non-Calc' : 'Calc'}
-            </span>
-          )}
+          <span aria-hidden="true" className="hidden lg:inline text-[var(--border-strong)]">&middot;</span>
 
-          {/* Tier Badge */}
-          {meta?.tier && (
-            <span className="hidden sm:inline-flex px-1.5 py-0.5 rounded text-[10px] font-semibold bg-[var(--bg-inset)] text-[var(--ink-secondary)] border border-[var(--border-hairline)] shrink-0 capitalize">
-              {meta.tier}
-            </span>
-          )}
-
-          {/* Marks Badge */}
-          <span className="font-mono tabular-nums px-1.5 py-0.5 rounded bg-[var(--bg-inset)] border border-[var(--border-hairline)] text-[var(--ink-primary)] text-xs font-semibold shrink-0">
+          {/* Marks */}
+          <span className="font-mono tabular-nums text-xs font-medium text-[var(--ink-secondary)] shrink-0">
             {question.marks ?? question.total_marks ?? 1}m
           </span>
 
-          {/* Question Type Badge (Omitted for Mathematics) */}
-          {!isMath && (
-            <span
-              className={`text-[9px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded border shrink-0 ${
-                qType === 'mcq'
-                  ? 'bg-[#FAF5FF] dark:bg-purple-500/15 text-[#7E22CE] dark:text-[#C084FC] border-[#E9D5FF] dark:border-purple-400/35'
-                  : 'bg-[#EFF6FF] dark:bg-blue-500/15 text-[#1D4ED8] dark:text-[#60A5FA] border-[#BFDBFE] dark:border-blue-400/35'
-              }`}
-            >
-              {qType === 'mcq' ? 'MCQ' : 'Theory'}
-            </span>
+          {/* Non-Calc / Calc (Mathematics 0580 only) */}
+          {isMath && meta && (
+            <>
+              <span aria-hidden="true" className="text-[var(--border-strong)]">&middot;</span>
+              <span
+                className={`text-xs font-medium shrink-0 ${
+                  meta.isNonCalc
+                    ? 'text-rose-700 dark:text-rose-400'
+                    : 'text-[var(--ink-muted)]'
+                }`}
+                title={meta.isNonCalc ? 'Non-Calculator Paper (Cambridge 0580 P1 & P2 2025+)' : 'Calculator Permitted'}
+              >
+                {meta.isNonCalc ? 'Non-Calc' : 'Calc'}
+              </span>
+            </>
           )}
 
-          {/* Obsolete Syllabus Removal Notice */}
+          {/* Tier */}
+          {meta?.tier && (
+            <>
+              <span aria-hidden="true" className="hidden sm:inline text-[var(--border-strong)]">&middot;</span>
+              <span className="hidden sm:inline text-xs font-medium text-[var(--ink-muted)] shrink-0 capitalize">
+                {meta.tier}
+              </span>
+            </>
+          )}
+
+          {/* Question Type (Omitted for Mathematics) */}
+          {!isMath && (
+            <>
+              <span aria-hidden="true" className="text-[var(--border-strong)]">&middot;</span>
+              <span className="text-xs font-medium text-[var(--ink-muted)] shrink-0">
+                {qType === 'mcq' ? 'MCQ' : 'Theory'}
+              </span>
+            </>
+          )}
+
+          {/* Obsolete Syllabus Removal Warning */}
           {meta?.isObsolete && (
             <span
               title={question.obsolete_reason || meta?.obsoleteReason || 'Tests content removed in official Cambridge syllabus revisions'}
-              className="hidden sm:inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-semibold bg-amber-50 dark:bg-amber-500/15 text-amber-800 dark:text-amber-300 border border-amber-200 dark:border-amber-500/30 shrink-0 max-w-[380px] truncate"
+              className="hidden sm:inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[11px] font-medium bg-amber-50 dark:bg-amber-500/15 text-amber-800 dark:text-amber-300 border border-amber-200 dark:border-amber-500/30 shrink-0 max-w-[320px] truncate"
             >
               <AlertTriangle className="w-3 h-3 shrink-0" />
               <span className="truncate">Obsolete: {question.obsolete_reason || meta?.obsoleteReason || 'Removed in current syllabus'}</span>
             </span>
           )}
 
-          {/* MCQ Answer Key Badge in Header - only shown once revealed (anti-spoiler) */}
+          {/* MCQ Answer Key - only shown once revealed (anti-spoiler) */}
           {isMcq && mcqAnswer && isMcqAnswerRevealed && (
-            <span className={`${mobileTab === 'ms' || isMcqAnsweredCorrectly ? 'inline-flex' : 'hidden md:inline-flex'} items-center gap-1 px-1.5 py-0.5 rounded bg-emerald-50 dark:bg-emerald-500/20 border border-emerald-200 dark:border-emerald-500/40 text-emerald-700 dark:text-emerald-300 text-[11px] font-semibold font-mono shrink-0`}>
-              Key {normalizedKey}
+            <span className={`${mobileTab === 'ms' || isMcqAnsweredCorrectly ? 'inline-flex' : 'hidden md:inline-flex'} items-center gap-1.5 text-xs font-semibold font-mono text-[#15803D] dark:text-[#4ADE80] shrink-0`}>
+              <span aria-hidden="true" className="text-[var(--border-strong)]">&middot;</span>
+              <span>Key {normalizedKey}</span>
             </span>
           )}
+
+          <span aria-hidden="true" className="hidden sm:inline text-[var(--border-strong)]">&middot;</span>
 
           {/* Cleanly Truncated Topic & Subtopic */}
           <span className="text-xs text-[var(--ink-secondary)] font-medium truncate hidden sm:inline max-w-xs xl:max-w-md">
@@ -430,9 +438,9 @@ export const SplitViewer: React.FC<SplitViewerProps> = ({
 
           {/* Stitched Stem Indicator */}
           {question.hasStem && (
-            <span className="hidden 2xl:inline-flex items-center gap-1 text-[9px] text-[var(--ink-secondary)] px-1.5 py-0.5 rounded bg-[var(--bg-inset)] border border-[var(--border-hairline)] shrink-0">
-              <Paperclip className="w-2.5 h-2.5 text-[var(--ink-muted)]" />
-              Stem
+            <span className="hidden 2xl:inline-flex items-center gap-1 text-xs text-[var(--ink-muted)] shrink-0">
+              <Paperclip className="w-3 h-3 text-[var(--ink-caption)]" />
+              <span>Stem</span>
             </span>
           )}
 
@@ -529,7 +537,7 @@ export const SplitViewer: React.FC<SplitViewerProps> = ({
           <ImageCanvas
             src={questionImagePath}
             title={`Question ${displayQNum}`}
-            badgeText={`${question.marks ?? question.total_marks ?? 1} ${(question.marks ?? question.total_marks ?? 1) === 1 ? 'Mark' : 'Marks'}`}
+            badgeText={`${question.marks ?? question.total_marks ?? 1} ${(question.marks ?? question.total_marks ?? 1) === 1 ? 'mark' : 'marks'}`}
             badgeColor={subjectTheme.badgeColor}
             activeSubject={activeSubject}
             placeholderTitle="Question image unavailable"
@@ -697,7 +705,7 @@ export const SplitViewer: React.FC<SplitViewerProps> = ({
             title="Mark Scheme"
             badgeText={
               mcqAnswer
-                ? `Answer: ${mcqAnswer.toUpperCase()}`
+                ? `Answer ${mcqAnswer.toUpperCase()}`
                 : qType === 'mcq'
                 ? 'MCQ Key'
                 : undefined

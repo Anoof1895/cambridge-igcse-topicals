@@ -277,10 +277,9 @@ export const AppNavbar: React.FC<AppNavbarProps> = ({
               Cambridge IGCSE
             </span>
             {currentView !== 'home' && (
-              <span
-                className={`hidden min-[460px]:inline-flex shrink-0 text-[10px] font-mono tabular-nums font-semibold tracking-wider px-1.5 py-0.5 rounded border ${activeSubjectTheme.badgeClass}`}
-              >
-                {currentSubjectInfo.code}
+              <span className="hidden min-[460px]:inline-flex items-center gap-1.5 shrink-0 text-xs font-mono tabular-nums text-[var(--ink-muted)]">
+                <span aria-hidden="true" className="text-[var(--border-strong)]">/</span>
+                <span>{currentSubjectInfo.code}</span>
               </span>
             )}
           </button>

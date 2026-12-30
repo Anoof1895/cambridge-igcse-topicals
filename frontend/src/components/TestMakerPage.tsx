@@ -1673,20 +1673,24 @@ export const TestMakerPage: React.FC<TestMakerPageProps> = ({
                   }`}
                 >
                   <div className="relative z-10 flex items-center justify-between gap-1.5 mb-1">
-                    <div className="flex items-center gap-1.5 flex-wrap">
+                    <div className="flex items-center gap-1.5 text-xs">
                       <span
                         className="font-mono tabular-nums font-bold text-xs"
                         style={isSelected ? { color: 'var(--subject-accent)' } : undefined}
                       >
                         Q{qNum}
                       </span>
-                      <span className="font-mono tabular-nums text-[10px] font-semibold px-1.5 py-0.5 rounded bg-[var(--bg-inset)] text-[var(--ink-secondary)] border border-[var(--border-hairline)]">
+                      <span aria-hidden="true" className="text-[var(--border-strong)]">&middot;</span>
+                      <span className="font-mono tabular-nums text-[11px] font-medium text-[var(--ink-secondary)]">
                         {q.marks ?? q.total_marks ?? 1}m
                       </span>
-                      {meta.isNonCalc && (
-                        <span className="text-[9px] font-semibold px-1.5 py-0.5 rounded bg-rose-50 text-rose-700 border border-rose-200 dark:bg-rose-500/20 dark:text-rose-300 dark:border-rose-500/30">
-                          Non-Calc
-                        </span>
+                      {isMath && meta.isNonCalc && (
+                        <>
+                          <span aria-hidden="true" className="text-[var(--border-strong)]">&middot;</span>
+                          <span className="text-[11px] font-medium text-rose-700 dark:text-rose-400">
+                            Non-Calc
+                          </span>
+                        </>
                       )}
                     </div>
 
@@ -1821,9 +1825,9 @@ export const TestMakerPage: React.FC<TestMakerPageProps> = ({
                 </span>
               </div>
 
-              {/* Full Cambridge Paper Origin Pill */}
+              {/* Full Cambridge Paper Origin & Metadata (clean typography) */}
               <span
-                className={`inline-flex font-mono tabular-nums font-bold text-[11px] sm:text-xs tracking-tight px-1.5 sm:px-2 py-0.5 rounded border shrink-0 whitespace-nowrap ${previewSubjectTheme.badgeClass}`}
+                className={`inline-flex font-mono tabular-nums font-bold text-xs tracking-tight shrink-0 whitespace-nowrap ${previewSubjectTheme.textClass}`}
                 title={
                   previewMeta?.paperLabel
                     ? `${previewMeta.paperLabel}${previewMeta.seriesTag ? ` · ${previewMeta.seriesTag}` : ''}${previewMeta.year && previewMeta.seriesTag !== String(previewMeta.year) ? ` (${previewMeta.year})` : ''} · Q${previewQNum}`
@@ -1835,31 +1839,41 @@ export const TestMakerPage: React.FC<TestMakerPageProps> = ({
                   : `Q${previewQNum}`}
               </span>
 
-              {/* Calculator Pill (Mathematics 0580 only) */}
-              {isMath && previewMeta && (
-                <span
-                  className={`hidden sm:inline-flex px-1.5 sm:px-2 py-0.5 rounded text-[10px] sm:text-[10.5px] font-mono font-semibold border shrink-0 whitespace-nowrap transition-colors ${
-                    previewMeta.isNonCalc
-                      ? 'bg-rose-50 dark:bg-rose-500/15 text-rose-700 dark:text-rose-300 border-rose-200 dark:border-rose-500/30'
-                      : 'bg-emerald-50 dark:bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-500/30'
-                  }`}
-                  title={previewMeta.isNonCalc ? 'Non-Calculator Paper (Cambridge 0580 P1 & P2 2025+)' : 'Calculator Permitted'}
-                >
-                  {previewMeta.isNonCalc ? 'Non-Calc' : 'Calc'}
-                </span>
-              )}
+              <span aria-hidden="true" className="hidden sm:inline text-[var(--border-strong)]">&middot;</span>
 
-              {/* Tier Badge */}
-              {previewMeta?.tier && (
-                <span className="hidden md:inline-flex px-1.5 py-0.5 rounded text-[10px] font-semibold bg-[var(--bg-inset)] text-[var(--ink-secondary)] border border-[var(--border-hairline)] shrink-0 whitespace-nowrap capitalize">
-                  {previewMeta.tier}
-                </span>
-              )}
-
-              {/* Marks Badge */}
-              <span className="hidden sm:inline-flex font-mono tabular-nums px-1.5 py-0.5 rounded bg-[var(--bg-inset)] border border-[var(--border-hairline)] text-[var(--ink-primary)] text-[11px] sm:text-xs font-semibold shrink-0 whitespace-nowrap">
+              {/* Marks */}
+              <span className="hidden sm:inline font-mono tabular-nums text-xs font-medium text-[var(--ink-secondary)] shrink-0 whitespace-nowrap">
                 {activePreviewQuestion.marks ?? activePreviewQuestion.total_marks ?? 1}m
               </span>
+
+              {/* Non-Calc / Calc (Mathematics 0580 only) */}
+              {isMath && previewMeta && (
+                <>
+                  <span aria-hidden="true" className="hidden sm:inline text-[var(--border-strong)]">&middot;</span>
+                  <span
+                    className={`hidden sm:inline text-xs font-medium shrink-0 whitespace-nowrap ${
+                      previewMeta.isNonCalc
+                        ? 'text-rose-700 dark:text-rose-400'
+                        : 'text-[var(--ink-muted)]'
+                    }`}
+                    title={previewMeta.isNonCalc ? 'Non-Calculator Paper (Cambridge 0580 P1 & P2 2025+)' : 'Calculator Permitted'}
+                  >
+                    {previewMeta.isNonCalc ? 'Non-Calc' : 'Calc'}
+                  </span>
+                </>
+              )}
+
+              {/* Tier */}
+              {previewMeta?.tier && (
+                <>
+                  <span aria-hidden="true" className="hidden md:inline text-[var(--border-strong)]">&middot;</span>
+                  <span className="hidden md:inline text-xs font-medium text-[var(--ink-muted)] shrink-0 whitespace-nowrap capitalize">
+                    {previewMeta.tier}
+                  </span>
+                </>
+              )}
+
+              <span aria-hidden="true" className="hidden 2xl:inline text-[var(--border-strong)]">&middot;</span>
 
               {/* Topic / Subtopic */}
               <span

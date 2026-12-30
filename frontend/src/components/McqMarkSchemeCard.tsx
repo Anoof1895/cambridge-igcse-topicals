@@ -71,8 +71,9 @@ export const McqMarkSchemeCard: React.FC<McqMarkSchemeCardProps> = React.memo(
         {showHeader && (
           <div className="h-10 px-2 sm:px-2.5 border-b border-[var(--border-hairline)] bg-[var(--bg-surface)] flex items-center gap-1.5 shrink-0 select-none">
             <span className="text-xs font-semibold text-[var(--ink-primary)] whitespace-nowrap">Mark Scheme</span>
-            <span className="text-[10px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded border font-mono tabular-nums whitespace-nowrap bg-emerald-50 dark:bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-500/30">
-              MCQ · {marks} {marks === 1 ? 'Mark' : 'Marks'}
+            <span aria-hidden="true" className="text-[var(--border-strong)]">&middot;</span>
+            <span className="text-xs font-medium text-[var(--ink-muted)] tabular-nums whitespace-nowrap">
+              MCQ &middot; {marks} {marks === 1 ? 'mark' : 'marks'}
             </span>
           </div>
         )}
