@@ -277,7 +277,7 @@ export const DataBookletDrawer: React.FC<DataBookletDrawerProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-[60] flex justify-end bg-transparent md:pointer-events-none select-none"
+      className="fixed inset-0 md:top-14 z-[60] md:z-[45] flex justify-end bg-slate-950/20 dark:bg-black/40 md:bg-transparent md:pointer-events-none select-none"
       onClick={onClose}
     >
       {/* Drawer Container */}

@@ -265,7 +265,6 @@ export const App: React.FC = () => {
   const [loadingSubject, setLoadingSubject] = useState<Subject | null>(null);
   const [datasetError, setDatasetError] = useState<string | null>(null);
   const [isDataBookletOpen, setIsDataBookletOpen] = useState<boolean>(false);
-  const [isDataBookletExpanded, setIsDataBookletExpanded] = useState<boolean>(false);
   const [isCommandPaletteOpen, setIsCommandPaletteOpen] = useState<boolean>(false);
 
   const initialRoute = useRef(parseHashRoute());
@@ -1333,7 +1332,7 @@ export const App: React.FC = () => {
         chemCount={chemQuestions?.length ?? 0}
         bioCount={bioQuestions?.length ?? 0}
         csCount={csQuestions?.length ?? 0}
-        onOpenDataBooklet={() => setIsDataBookletOpen(true)}
+        onOpenDataBooklet={() => setIsDataBookletOpen((prev) => !prev)}
         onOpenCommandPalette={() => setIsCommandPaletteOpen(true)}
       />
 
@@ -1373,9 +1372,7 @@ export const App: React.FC = () => {
           )}
 
           {currentView.endsWith('-test-maker') && (
-            <div className={`flex-1 min-h-0 w-full overflow-hidden flex flex-col relative transition-[margin] duration-200 ${
-              isDataBookletOpen ? (isDataBookletExpanded ? '2xl:mr-[960px]' : '2xl:mr-[560px]') : ''
-            }`}>
+            <div className="flex-1 min-h-0 w-full overflow-hidden flex flex-col relative">
               <h1 className="sr-only">
                 Cambridge IGCSE {activeSubject} Test Maker
               </h1>
@@ -1399,9 +1396,7 @@ export const App: React.FC = () => {
           )}
 
           {currentView.endsWith('-topical') && (
-            <div className={`flex-1 min-h-0 w-full overflow-visible flex flex-col relative transition-[margin] duration-200 ${
-              isDataBookletOpen ? (isDataBookletExpanded ? '2xl:mr-[960px]' : '2xl:mr-[560px]') : ''
-            }`}>
+            <div className="flex-1 min-h-0 w-full overflow-visible flex flex-col relative">
               <h1 className="sr-only">
                 Cambridge IGCSE {activeSubject} Topical Questions
               </h1>
@@ -1476,7 +1471,6 @@ export const App: React.FC = () => {
         isOpen={isDataBookletOpen}
         onClose={() => setIsDataBookletOpen(false)}
         activeSubject={activeSubject}
-        onExpandedChange={setIsDataBookletExpanded}
       />
       <CommandPalette
         isOpen={isCommandPaletteOpen}
