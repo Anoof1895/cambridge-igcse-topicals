@@ -87,63 +87,61 @@ export const PhysicsConstants: React.FC<PhysicsConstantsProps> = ({ searchQuery 
 
   return (
     <div className="space-y-4">
-      {/* Physical Constants Cards */}
-      <div className="space-y-2">
-        <div className="flex items-center justify-between px-1">
-          <h3 className="text-xs font-bold text-slate-900 dark:text-white uppercase tracking-wider">
-            Cambridge Physical Constants
+      {/* Physical Constants */}
+      <div className="rounded-lg border border-[var(--border-hairline)] overflow-hidden bg-[var(--bg-surface)]">
+        <div className="bg-[var(--bg-inset)] px-3.5 py-2 border-b border-[var(--border-hairline)] flex items-center justify-between">
+          <h3 className="text-xs font-semibold text-[var(--ink-primary)] uppercase tracking-[0.06em]">
+            Physical Constants
           </h3>
-          <span className="text-[11px] text-slate-400">
+          <span className="text-[10px] font-mono tabular-nums text-[var(--ink-muted)]">
             {filteredConstants.length} {filteredConstants.length === 1 ? 'constant' : 'constants'}
           </span>
         </div>
 
-        <div className="grid gap-2">
+        <div className="divide-y divide-[var(--border-hairline)]">
           {filteredConstants.map((c) => {
             const isCopied = copiedId === c.id;
             return (
               <div
                 key={c.id}
-                className="group p-3 rounded-xl border border-slate-200 dark:border-white/[0.07] bg-white dark:bg-white/[0.02] hover:border-indigo-500/30 transition-all flex items-center justify-between gap-3 shadow-xs"
+                className="group px-3.5 py-2.5 hover:bg-[var(--bg-inset)] transition-colors flex flex-col sm:flex-row sm:items-center justify-between gap-2 sm:gap-3"
               >
                 <div className="space-y-0.5 min-w-0">
-                  <div className="text-xs font-semibold text-slate-800 dark:text-slate-200">
+                  <div className="text-[13px] font-medium text-[var(--ink-primary)]">
                     {c.name}
                   </div>
                   {c.notes && (
-                    <div className="text-[10px] text-slate-500 dark:text-slate-400 italic">
+                    <div className="text-[11px] text-[var(--ink-muted)] italic">
                       {c.notes}
                     </div>
                   )}
                 </div>
 
-                <div className="flex items-center gap-2 shrink-0">
-                  <div className="px-2.5 py-1 rounded-lg bg-indigo-500/10 dark:bg-indigo-500/15 border border-indigo-500/20 text-right">
-                    <MathFormula
-                      latex={c.latex}
-                      className="text-xs font-semibold text-indigo-700 dark:text-indigo-300"
-                    />
-                  </div>
+                <div className="flex items-center justify-between sm:justify-end gap-2 shrink-0">
+                  <MathFormula
+                    latex={c.latex}
+                    className="text-[13px] text-[var(--ink-primary)]"
+                  />
 
                   <button
                     type="button"
                     onClick={() => handleCopy(c.id, c.copyValue)}
                     title={`Copy value: ${c.copyValue}`}
                     aria-label={`Copy value: ${c.copyValue}`}
-                    className={`p-1.5 rounded-lg border transition-all text-xs flex items-center justify-center ${
-                      isCopied
-                        ? 'bg-emerald-500/20 text-emerald-400 border-emerald-500/40'
-                        : 'border-slate-200 dark:border-white/[0.08] text-slate-400 hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-white/[0.05]'
-                    }`}
+                    className="p-1 rounded text-[var(--ink-muted)] hover:text-[var(--ink-primary)] opacity-35 group-hover:opacity-100 transition-opacity shrink-0"
                   >
-                    {isCopied ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
+                    {isCopied ? (
+                      <Check className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
+                    ) : (
+                      <Copy className="w-3.5 h-3.5" />
+                    )}
                   </button>
                 </div>
               </div>
             );
           })}
           {filteredConstants.length === 0 && (
-            <div className="p-4 text-center text-xs text-slate-400 italic">
+            <div className="p-4 text-center text-xs text-[var(--ink-muted)] italic">
               No physical constants matching &quot;{searchQuery}&quot;
             </div>
           )}
@@ -151,19 +149,19 @@ export const PhysicsConstants: React.FC<PhysicsConstantsProps> = ({ searchQuery 
       </div>
 
       {/* Metric Multipliers Table */}
-      <div className="space-y-2 pt-2 border-t border-slate-200 dark:border-white/[0.07]">
-        <div className="flex items-center justify-between px-1">
-          <h3 className="text-xs font-bold text-slate-900 dark:text-white uppercase tracking-wider">
-            SI Metric Multipliers &amp; Prefixes
+      <div className="rounded-lg border border-[var(--border-hairline)] overflow-hidden bg-[var(--bg-surface)]">
+        <div className="bg-[var(--bg-inset)] px-3.5 py-2 border-b border-[var(--border-hairline)] flex items-center justify-between">
+          <h3 className="text-xs font-semibold text-[var(--ink-primary)] uppercase tracking-[0.06em]">
+            SI Metric Prefixes
           </h3>
-          <span className="text-[11px] text-slate-400">
+          <span className="text-[10px] font-mono tabular-nums text-[var(--ink-muted)]">
             {filteredMultipliers.length} prefixes
           </span>
         </div>
 
-        <div className="overflow-x-auto rounded-xl border border-slate-200 dark:border-white/[0.07] bg-white dark:bg-white/[0.01]">
+        <div className="overflow-x-auto">
           <table className="w-full text-left text-xs">
-            <thead className="bg-slate-100 dark:bg-white/[0.04] text-slate-600 dark:text-slate-300 font-semibold border-b border-slate-200 dark:border-white/[0.07]">
+            <thead className="bg-[var(--bg-subtle)] text-[var(--ink-secondary)] font-semibold border-b border-[var(--border-hairline)]">
               <tr>
                 <th className="py-2 px-3">Prefix</th>
                 <th className="py-2 px-3">Symbol</th>
@@ -171,29 +169,29 @@ export const PhysicsConstants: React.FC<PhysicsConstantsProps> = ({ searchQuery 
                 <th className="py-2 px-3 text-right">Power of 10</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100 dark:divide-white/[0.04]">
+            <tbody className="divide-y divide-[var(--border-hairline)]">
               {filteredMultipliers.map((m) => (
                 <tr
                   key={m.prefix}
-                  className="hover:bg-slate-50/60 dark:hover:bg-white/[0.02] transition-colors"
+                  className="hover:bg-[var(--bg-inset)] transition-colors"
                 >
-                  <td className="py-2 px-3 font-medium capitalize text-slate-800 dark:text-slate-200">
+                  <td className="py-2 px-3 font-medium capitalize text-[var(--ink-primary)]">
                     {m.prefix}
                   </td>
-                  <td className="py-2 px-3 font-mono font-bold text-indigo-600 dark:text-indigo-400">
+                  <td className="py-2 px-3 font-mono font-semibold text-[#1D4ED8] dark:text-[#60A5FA]">
                     {m.symbol}
                   </td>
-                  <td className="py-2 px-3 font-mono text-slate-600 dark:text-slate-400">
+                  <td className="py-2 px-3 font-mono tabular-nums text-[var(--ink-secondary)]">
                     {m.factor}
                   </td>
-                  <td className="py-2 px-3 text-right font-medium text-slate-700 dark:text-slate-300">
-                    <MathFormula latex={`10^{${m.power}}`} className="text-xs text-indigo-600 dark:text-indigo-400" />
+                  <td className="py-2 px-3 text-right text-[var(--ink-primary)]">
+                    <MathFormula latex={`10^{${m.power}}`} className="text-xs" />
                   </td>
                 </tr>
               ))}
               {filteredMultipliers.length === 0 && (
                 <tr>
-                  <td colSpan={4} className="py-4 text-center text-xs text-slate-400 italic">
+                  <td colSpan={4} className="py-4 text-center text-xs text-[var(--ink-muted)] italic">
                     No prefixes matching &quot;{searchQuery}&quot;
                   </td>
                 </tr>

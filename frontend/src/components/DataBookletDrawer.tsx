@@ -270,10 +270,8 @@ export const DataBookletDrawer: React.FC<DataBookletDrawerProps> = ({
   if (!isOpen) return null;
 
   const mathTheme = getCanonicalSubjectTheme('mathematics');
-  const physTheme = getCanonicalSubjectTheme('physics');
   const chemTheme = getCanonicalSubjectTheme('chemistry');
   const bioTheme = getCanonicalSubjectTheme('biology');
-  const csTheme = getCanonicalSubjectTheme('computer-science');
 
   return (
     <div
@@ -292,7 +290,7 @@ export const DataBookletDrawer: React.FC<DataBookletDrawerProps> = ({
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header Bar */}
-        <div className="px-4 py-3.5 border-b border-[var(--border-hairline)] bg-[var(--bg-surface)] shrink-0 space-y-3">
+        <div className="px-4 pt-3.5 pb-0 border-b border-[var(--border-hairline)] bg-[var(--bg-surface)] shrink-0 space-y-3">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2.5">
               <div className="w-8 h-8 rounded-md bg-[var(--bg-inset)] border border-[var(--border-hairline)] text-[var(--ink-primary)] flex items-center justify-center">
@@ -435,19 +433,19 @@ export const DataBookletDrawer: React.FC<DataBookletDrawerProps> = ({
             )}
           </div>
 
-          {/* Subtopic Segmented Tabs */}
-          <div>
+          {/* Subtopic Underline Tabs */}
+          <div className="-mx-4 px-4">
             {subject === 'mathematics' ? (
-              <div className="flex items-center bg-[var(--bg-inset)] p-0.5 rounded-lg text-xs gap-0.5 border border-[var(--border-hairline)] overflow-x-auto">
+              <div className="flex items-center gap-4 text-xs -mb-px overflow-x-auto">
                 {(['all', 'Mensuration', 'Algebra', 'Trigonometry', 'Statistics'] as const).map((sec) => (
                   <button
                     key={sec}
                     type="button"
                     onClick={() => setMathSection(sec)}
-                    className={`flex-1 py-1 px-1.5 rounded-md font-semibold text-center transition-colors truncate text-[11px] whitespace-nowrap ${
+                    className={`py-2 whitespace-nowrap border-b-2 transition-colors ${
                       mathSection === sec
-                        ? 'bg-[var(--action-primary-bg)] text-[var(--action-primary-fg)]'
-                        : 'text-[var(--ink-muted)] hover:text-[var(--ink-primary)]'
+                        ? 'border-[var(--ink-primary)] text-[var(--ink-primary)] font-semibold'
+                        : 'border-transparent text-[var(--ink-muted)] hover:text-[var(--ink-primary)] font-medium'
                     }`}
                   >
                     {sec === 'all' ? 'All Sections' : sec}
@@ -455,126 +453,94 @@ export const DataBookletDrawer: React.FC<DataBookletDrawerProps> = ({
                 ))}
               </div>
             ) : subject === 'physics' ? (
-              <div className="grid grid-cols-3 gap-1 w-full text-xs">
-                <button
-                  type="button"
-                  onClick={() => setPhysicsTab('equations')}
-                  className={`py-1.5 px-1 rounded-md font-semibold text-center truncate transition-colors border ${
-                    physicsTab === 'equations'
-                      ? physTheme.badgeClass
-                      : 'text-[var(--ink-muted)] hover:bg-[var(--bg-inset)] border-transparent'
-                  }`}
-                >
-                  Equations ({CAMBRIDGE_PHYSICS_EQUATIONS.length})
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setPhysicsTab('constants')}
-                  className={`py-1.5 px-1 rounded-md font-semibold text-center truncate transition-colors border ${
-                    physicsTab === 'constants'
-                      ? physTheme.badgeClass
-                      : 'text-[var(--ink-muted)] hover:bg-[var(--bg-inset)] border-transparent'
-                  }`}
-                >
-                  Constants &amp; Prefixes
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setPhysicsTab('symbols')}
-                  className={`py-1.5 px-1 rounded-md font-semibold text-center truncate transition-colors border ${
-                    physicsTab === 'symbols'
-                      ? physTheme.badgeClass
-                      : 'text-[var(--ink-muted)] hover:bg-[var(--bg-inset)] border-transparent'
-                  }`}
-                >
-                  Circuit Symbols ({CIRCUIT_SYMBOLS.length})
-                </button>
+              <div className="flex items-center gap-4 text-xs -mb-px overflow-x-auto">
+                {(
+                  [
+                    { id: 'equations', label: `Equations (${CAMBRIDGE_PHYSICS_EQUATIONS.length})` },
+                    { id: 'constants', label: 'Constants & Prefixes' },
+                    { id: 'symbols', label: `Circuit Symbols (${CIRCUIT_SYMBOLS.length})` },
+                  ] as const
+                ).map((tab) => (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    onClick={() => setPhysicsTab(tab.id)}
+                    className={`py-2 whitespace-nowrap border-b-2 transition-colors ${
+                      physicsTab === tab.id
+                        ? 'border-[var(--ink-primary)] text-[var(--ink-primary)] font-semibold'
+                        : 'border-transparent text-[var(--ink-muted)] hover:text-[var(--ink-primary)] font-medium'
+                    }`}
+                  >
+                    {tab.label}
+                  </button>
+                ))}
               </div>
             ) : subject === 'chemistry' ? (
-              <div className="grid grid-cols-2 gap-1 w-full text-xs">
-                <button
-                  type="button"
-                  onClick={() => setChemistryTab('periodic_table')}
-                  className={`py-1.5 px-1 rounded-md font-semibold text-center truncate transition-colors border ${
-                    chemistryTab === 'periodic_table'
-                      ? chemTheme.badgeClass
-                      : 'text-[var(--ink-muted)] hover:bg-[var(--bg-inset)] border-transparent'
-                  }`}
-                >
-                  Periodic Table (1–118)
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setChemistryTab('qualitative_analysis')}
-                  className={`py-1.5 px-1 rounded-md font-semibold text-center truncate transition-colors border ${
-                    chemistryTab === 'qualitative_analysis'
-                      ? chemTheme.badgeClass
-                      : 'text-[var(--ink-muted)] hover:bg-[var(--bg-inset)] border-transparent'
-                  }`}
-                >
-                  Qualitative Analysis Notes
-                </button>
+              <div className="flex items-center gap-4 text-xs -mb-px overflow-x-auto">
+                {(
+                  [
+                    { id: 'periodic_table', label: 'Periodic Table (1–118)' },
+                    { id: 'qualitative_analysis', label: 'Qualitative Analysis' },
+                  ] as const
+                ).map((tab) => (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    onClick={() => setChemistryTab(tab.id)}
+                    className={`py-2 whitespace-nowrap border-b-2 transition-colors ${
+                      chemistryTab === tab.id
+                        ? 'border-[var(--ink-primary)] text-[var(--ink-primary)] font-semibold'
+                        : 'border-transparent text-[var(--ink-muted)] hover:text-[var(--ink-primary)] font-medium'
+                    }`}
+                  >
+                    {tab.label}
+                  </button>
+                ))}
               </div>
             ) : subject === 'computer-science' ? (
-              <div className="grid grid-cols-3 gap-1 w-full text-xs">
-                <button
-                  type="button"
-                  onClick={() => setCsTab('pseudocode')}
-                  className={`py-1.5 px-1 rounded-md font-semibold text-center truncate transition-colors border ${
-                    csTab === 'pseudocode'
-                      ? csTheme.badgeClass
-                      : 'text-[var(--ink-muted)] hover:bg-[var(--bg-inset)] border-transparent'
-                  }`}
-                >
-                  Pseudocode
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setCsTab('logic_gates')}
-                  className={`py-1.5 px-1 rounded-md font-semibold text-center truncate transition-colors border ${
-                    csTab === 'logic_gates'
-                      ? csTheme.badgeClass
-                      : 'text-[var(--ink-muted)] hover:bg-[var(--bg-inset)] border-transparent'
-                  }`}
-                >
-                  Logic Gates
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setCsTab('sql_flowcharts')}
-                  className={`py-1.5 px-1 rounded-md font-semibold text-center truncate transition-colors border ${
-                    csTab === 'sql_flowcharts'
-                      ? csTheme.badgeClass
-                      : 'text-[var(--ink-muted)] hover:bg-[var(--bg-inset)] border-transparent'
-                  }`}
-                >
-                  SQL &amp; Units
-                </button>
+              <div className="flex items-center gap-4 text-xs -mb-px overflow-x-auto">
+                {(
+                  [
+                    { id: 'pseudocode', label: 'Pseudocode' },
+                    { id: 'logic_gates', label: 'Logic Gates' },
+                    { id: 'sql_flowcharts', label: 'SQL & Units' },
+                  ] as const
+                ).map((tab) => (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    onClick={() => setCsTab(tab.id)}
+                    className={`py-2 whitespace-nowrap border-b-2 transition-colors ${
+                      csTab === tab.id
+                        ? 'border-[var(--ink-primary)] text-[var(--ink-primary)] font-semibold'
+                        : 'border-transparent text-[var(--ink-muted)] hover:text-[var(--ink-primary)] font-medium'
+                    }`}
+                  >
+                    {tab.label}
+                  </button>
+                ))}
               </div>
             ) : (
-              <div className="grid grid-cols-2 gap-1 w-full text-xs">
-                <button
-                  type="button"
-                  onClick={() => setBiologyTab('food_tests')}
-                  className={`py-1.5 px-1 rounded-md font-semibold text-center truncate transition-colors border ${
-                    biologyTab === 'food_tests'
-                      ? bioTheme.badgeClass
-                      : 'text-[var(--ink-muted)] hover:bg-[var(--bg-inset)] border-transparent'
-                  }`}
-                >
-                  Food Tests ({BIOLOGY_FOOD_TESTS.length})
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setBiologyTab('magnification')}
-                  className={`py-1.5 px-1 rounded-md font-semibold text-center truncate transition-colors border ${
-                    biologyTab === 'magnification'
-                      ? bioTheme.badgeClass
-                      : 'text-[var(--ink-muted)] hover:bg-[var(--bg-inset)] border-transparent'
-                  }`}
-                >
-                  Magnification &amp; Calculator
-                </button>
+              <div className="flex items-center gap-4 text-xs -mb-px overflow-x-auto">
+                {(
+                  [
+                    { id: 'food_tests', label: `Food Tests (${BIOLOGY_FOOD_TESTS.length})` },
+                    { id: 'magnification', label: 'Magnification & Calculator' },
+                  ] as const
+                ).map((tab) => (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    onClick={() => setBiologyTab(tab.id)}
+                    className={`py-2 whitespace-nowrap border-b-2 transition-colors ${
+                      biologyTab === tab.id
+                        ? 'border-[var(--ink-primary)] text-[var(--ink-primary)] font-semibold'
+                        : 'border-transparent text-[var(--ink-muted)] hover:text-[var(--ink-primary)] font-medium'
+                    }`}
+                  >
+                    {tab.label}
+                  </button>
+                ))}
               </div>
             )}
           </div>
@@ -585,9 +551,9 @@ export const DataBookletDrawer: React.FC<DataBookletDrawerProps> = ({
           {/* 1. MATHEMATICS (0580) */}
           {subject === 'mathematics' && (
             <div className="space-y-3">
-              <div className="flex items-center justify-between text-xs text-[var(--ink-muted)] px-1">
-                <span className="font-semibold">
-                  Showing {filteredMathFormulae.length} of {CAMBRIDGE_MATH_FORMULAE.length} formulae
+              <div className="flex items-center justify-between text-xs text-[var(--ink-muted)] px-0.5">
+                <span className="tabular-nums">
+                  {filteredMathFormulae.length} of {CAMBRIDGE_MATH_FORMULAE.length} formulae
                 </span>
                 <span className={`text-[11px] font-mono ${mathTheme.textClass}`}>
                   Syllabus 2025–2028
@@ -599,45 +565,44 @@ export const DataBookletDrawer: React.FC<DataBookletDrawerProps> = ({
                   No mathematical formulae matched &quot;{searchQuery}&quot;
                 </div>
               ) : (
-                <div className="space-y-2.5">
+                <div className="rounded-lg border border-[var(--border-hairline)] overflow-hidden bg-[var(--bg-surface)] divide-y divide-[var(--border-hairline)]">
                   {filteredMathFormulae.map((item) => {
                     const isCopied = copiedId === item.id;
                     return (
                       <div
                         key={item.id}
-                        className="p-3 flex flex-col gap-2 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-surface)] hover:border-[var(--border-strong)] transition-colors"
+                        className="px-3.5 py-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2 sm:gap-4 group hover:bg-[var(--bg-inset)] transition-colors"
                       >
-                        <div className="flex items-center justify-between gap-2">
-                          <div className="flex items-center gap-1.5 flex-wrap min-w-0">
-                            <span className={`px-1.5 py-0.5 rounded text-[10px] font-mono font-bold border shrink-0 ${mathTheme.badgeClass}`}>
-                              {item.section}
-                            </span>
-                            <span className="px-1.5 py-0.5 rounded text-[9.5px] font-semibold tracking-wide bg-[var(--bg-inset)] text-[var(--ink-secondary)] border border-[var(--border-hairline)] shrink-0">
-                              {item.unit}
-                            </span>
-                            <span className="text-xs font-semibold text-[var(--ink-primary)] leading-snug">
-                              {item.title}
-                            </span>
+                        <div className="sm:max-w-[52%] min-w-0">
+                          <div className="text-[13px] font-medium text-[var(--ink-primary)] leading-snug">
+                            {item.title}
+                          </div>
+                          <div className="flex items-center gap-1.5 flex-wrap text-[11px] text-[var(--ink-muted)] mt-0.5">
+                            <span>{item.section}</span>
+                            <span aria-hidden="true" className="text-[var(--border-strong)]">&middot;</span>
+                            <span>{item.unit}</span>
+                            {item.description && (
+                              <>
+                                <span aria-hidden="true" className="text-[var(--border-strong)]">&middot;</span>
+                                <span className="italic">{item.description}</span>
+                              </>
+                            )}
+                          </div>
+                        </div>
+                        <div className="flex items-center justify-between sm:justify-end gap-2 shrink-0 max-w-full">
+                          <div className="overflow-x-auto max-w-full py-0.5 text-[var(--ink-primary)]">
+                            <MathFormula latex={item.latex} className="text-[13px] sm:text-sm whitespace-nowrap" />
                           </div>
                           <button
                             type="button"
                             onClick={() => copyToClipboard(item.latex, item.id)}
-                            className="p-1.5 rounded-md bg-[var(--bg-inset)] border border-[var(--border-hairline)] text-[var(--ink-muted)] hover:text-[var(--ink-primary)] transition-colors shrink-0"
-                            title="Copy LaTeX formula"
+                            aria-label={`Copy LaTeX for ${item.title}`}
+                            className="p-1 rounded text-[var(--ink-muted)] hover:text-[var(--ink-primary)] opacity-35 group-hover:opacity-100 transition-opacity shrink-0"
+                            title="Copy LaTeX"
                           >
                             {isCopied ? <Check className="w-3.5 h-3.5 text-[#15803D] dark:text-[#4ADE80]" /> : <Copy className="w-3.5 h-3.5" />}
                           </button>
                         </div>
-
-                        <div className="w-full overflow-x-auto px-3 py-2 rounded-md bg-[var(--bg-inset)] border border-[var(--border-hairline)] text-[var(--ink-primary)] flex items-center min-h-[38px]">
-                          <MathFormula latex={item.latex} className="text-xs sm:text-[13px] whitespace-nowrap" />
-                        </div>
-
-                        {item.description && (
-                          <div className="text-[10.5px] text-[var(--ink-muted)] italic">
-                            {item.description}
-                          </div>
-                        )}
                       </div>
                     );
                   })}
@@ -650,55 +615,53 @@ export const DataBookletDrawer: React.FC<DataBookletDrawerProps> = ({
           {subject === 'physics' && (
             <div className="space-y-4">
               {physicsTab === 'equations' && (
-                <div className="space-y-4">
+                <div className="space-y-3">
                   {Object.keys(groupedEquations).length === 0 ? (
                     <div className="text-center py-12 text-[var(--ink-muted)] text-xs">
                       No physics equations matched &quot;{searchQuery}&quot;
                     </div>
                   ) : (
                     Object.entries(groupedEquations).map(([topic, eqs]) => (
-                      <div key={topic} className="space-y-2">
-                        <div className="flex items-center gap-2 px-1">
-                          <span className={`w-2 h-2 rounded-[2px] shrink-0 ${physTheme.swatchClass}`} />
-                          <h3 className="text-xs font-bold text-[var(--ink-primary)] uppercase tracking-wider">
+                      <div
+                        key={topic}
+                        className="rounded-lg border border-[var(--border-hairline)] overflow-hidden bg-[var(--bg-surface)]"
+                      >
+                        <div className="bg-[var(--bg-inset)] px-3.5 py-2 border-b border-[var(--border-hairline)] flex items-center justify-between">
+                          <h3 className="text-xs font-semibold text-[var(--ink-primary)] uppercase tracking-[0.06em]">
                             {topic}
                           </h3>
-                          <span className="text-[10px] text-[var(--ink-muted)] font-mono">
-                            ({eqs.length})
+                          <span className="text-[10px] text-[var(--ink-muted)] font-mono tabular-nums">
+                            {eqs.length} {eqs.length === 1 ? 'equation' : 'equations'}
                           </span>
                         </div>
 
-                        <div className="space-y-2">
+                        <div className="divide-y divide-[var(--border-hairline)]">
                           {eqs.map((eq) => {
                             const isCopied = copiedId === eq.id;
                             return (
                               <div
                                 key={eq.id}
-                                className="p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-surface)] hover:border-[var(--border-strong)] transition-colors"
+                                className="px-3.5 py-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2 sm:gap-4 group hover:bg-[var(--bg-inset)] transition-colors"
                               >
-                                <div className="sm:max-w-[45%] min-w-[130px] space-y-1">
-                                  <div className="flex items-center gap-1.5 flex-wrap">
-                                    <span className={`px-1.5 py-0.5 rounded text-[10px] font-mono font-bold border ${physTheme.badgeClass}`}>
-                                      {eq.unit}
-                                    </span>
-                                  </div>
-                                  <div className="text-xs font-semibold text-[var(--ink-primary)]">
+                                <div className="sm:max-w-[52%] min-w-0">
+                                  <div className="text-[13px] font-medium text-[var(--ink-primary)] leading-snug">
                                     {eq.title}
                                   </div>
-                                  <div className="text-[11px] font-mono text-[var(--ink-muted)]">
-                                    {eq.formula}
+                                  <div className="text-[11px] text-[var(--ink-muted)] font-mono mt-0.5">
+                                    {eq.unit}
                                   </div>
                                 </div>
 
-                                <div className="flex items-center justify-between sm:justify-end gap-2 flex-1 min-w-0">
-                                  <div className="overflow-x-auto max-w-full px-2.5 py-1.5 rounded-md bg-[var(--bg-inset)] border border-[var(--border-hairline)] text-[var(--ink-primary)] flex items-center min-h-[36px]">
-                                    <MathFormula latex={eq.latex} className="text-xs sm:text-sm whitespace-nowrap" />
+                                <div className="flex items-center justify-between sm:justify-end gap-2 shrink-0 max-w-full">
+                                  <div className="overflow-x-auto max-w-full py-0.5 text-[var(--ink-primary)]">
+                                    <MathFormula latex={eq.latex} className="text-[13px] sm:text-sm whitespace-nowrap" />
                                   </div>
                                   <button
                                     type="button"
                                     onClick={() => copyToClipboard(eq.latex, eq.id)}
-                                    className="p-1.5 rounded-md bg-[var(--bg-inset)] border border-[var(--border-hairline)] text-[var(--ink-muted)] hover:text-[var(--ink-primary)] transition-colors shrink-0"
-                                    title="Copy LaTeX formula"
+                                    aria-label={`Copy LaTeX for ${eq.title}`}
+                                    className="p-1 rounded text-[var(--ink-muted)] hover:text-[var(--ink-primary)] opacity-35 group-hover:opacity-100 transition-opacity shrink-0"
+                                    title="Copy LaTeX"
                                   >
                                     {isCopied ? <Check className="w-3.5 h-3.5 text-[#15803D] dark:text-[#4ADE80]" /> : <Copy className="w-3.5 h-3.5" />}
                                   </button>
