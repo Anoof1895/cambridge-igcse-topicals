@@ -378,25 +378,25 @@ export const App: React.FC = () => {
     if (currentView === 'mathematics-topical') {
       document.title = 'Mathematics 0580 Topicals | Cambridge IGCSE';
     } else if (currentView === 'mathematics-test-maker') {
-      document.title = 'Mathematics 0580 Mock Builder | Cambridge IGCSE';
+      document.title = 'Mathematics 0580 Test Maker | Cambridge IGCSE';
     } else if (currentView === 'physics-topical') {
       document.title = 'Physics 0625 Topicals | Cambridge IGCSE';
     } else if (currentView === 'physics-test-maker') {
-      document.title = 'Physics 0625 Mock Builder | Cambridge IGCSE';
+      document.title = 'Physics 0625 Test Maker | Cambridge IGCSE';
     } else if (currentView === 'chemistry-topical') {
       document.title = 'Chemistry 0620 Topicals | Cambridge IGCSE';
     } else if (currentView === 'chemistry-test-maker') {
-      document.title = 'Chemistry 0620 Mock Builder | Cambridge IGCSE';
+      document.title = 'Chemistry 0620 Test Maker | Cambridge IGCSE';
     } else if (currentView === 'biology-topical') {
       document.title = 'Biology 0610 Topicals | Cambridge IGCSE';
     } else if (currentView === 'biology-test-maker') {
-      document.title = 'Biology 0610 Mock Builder | Cambridge IGCSE';
+      document.title = 'Biology 0610 Test Maker | Cambridge IGCSE';
     } else if (currentView === 'computer-science-topical') {
       document.title = 'Computer Science 0478 Topicals | Cambridge IGCSE';
     } else if (currentView === 'computer-science-test-maker') {
-      document.title = 'Computer Science 0478 Mock Builder | Cambridge IGCSE';
+      document.title = 'Computer Science 0478 Test Maker | Cambridge IGCSE';
     } else {
-      document.title = 'Cambridge IGCSE Topicals | Interactive Workspace & Mock Builder';
+      document.title = 'Cambridge IGCSE Topicals';
     }
   }, [currentView]);
 

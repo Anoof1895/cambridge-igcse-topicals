@@ -20,14 +20,10 @@ import {
   ChevronDown,
   Shuffle,
   PlayCircle,
-  Calculator,
-  Ban,
   CheckCircle2,
   AlertTriangle,
   SlidersHorizontal,
-  Sparkles,
   Award,
-  Columns,
   GripVertical,
 } from 'lucide-react';
 import {
@@ -77,7 +73,7 @@ interface TestMakerPageProps {
   onSetTestTitle: (title: string) => void;
 }
 
-const PAGE_SIZE = 15;
+const PAGE_SIZE = 25;
 
 const DEFAULT_EXAM_TITLES: Record<Subject, string> = {
   mathematics: 'Cambridge IGCSE Mathematics (0580) Topical Quiz',
@@ -185,11 +181,12 @@ export const TestMakerPage: React.FC<TestMakerPageProps> = ({
 
   // Center preview state: question currently being inspected
   const [previewQuestionId, setPreviewQuestionId] = useState<string | null>(null);
-  const [previewTab, setPreviewTab] = useState<'question' | 'ms' | 'split'>('split');
+  const [previewTab, setPreviewTab] = useState<'question' | 'ms' | 'split'>('question');
   const [currentPage, setCurrentPage] = useState<number>(1);
   const [isExportingQP, setIsExportingQP] = useState<boolean>(false);
   const [isExportingMS, setIsExportingMS] = useState<boolean>(false);
   const [exportStatus, setExportStatus] = useState<string>('');
+  const [isExportOptionsOpen, setIsExportOptionsOpen] = useState<boolean>(false);
   const [includeFormalHeader, setIncludeFormalHeader] = useState<boolean>(() => {
     try {
       const saved = localStorage.getItem('includeCover');
@@ -489,14 +486,28 @@ export const TestMakerPage: React.FC<TestMakerPageProps> = ({
     return buildStaticSubtopicHierarchy([], questions, activeSubject);
   }, [questions, activeSubject]);
 
-  // Extra secondary filter count inside compact "More" popover (Variant, Syllabus Era, Obsolete toggle)
+  // Secondary filter count inside compact "Filters" popover
   const activeExtraCount = useMemo(() => {
     let count = 0;
+    if (filters.selectedYears.length > 0) count++;
+    if (filters.selectedSeries.length > 0) count++;
+    if (marksFilter !== 'all') count++;
+    if (!isCS && filters.selectedTier !== 'extended') count++;
     if (filters.variant && filters.variant !== 'all') count++;
     if (isMath && filters.syllabusEra && filters.syllabusEra !== 'all') count++;
     if (!isCS && filters.hideObsolete === false) count++;
     return count;
-  }, [filters.variant, isMath, isCS, filters.syllabusEra, filters.hideObsolete]);
+  }, [
+    filters.selectedYears.length,
+    filters.selectedSeries.length,
+    marksFilter,
+    isCS,
+    filters.selectedTier,
+    filters.variant,
+    isMath,
+    filters.syllabusEra,
+    filters.hideObsolete,
+  ]);
 
   const hasActiveFilters = useMemo(() => {
     return (
@@ -527,10 +538,14 @@ export const TestMakerPage: React.FC<TestMakerPageProps> = ({
   const handleResetSecondaryFilters = () => {
     setFilters((prev) => ({
       ...prev,
+      selectedYears: [],
+      selectedSeries: [],
+      selectedTier: 'extended',
       variant: 'all',
       syllabusEra: isMath ? 'all' : '2025-2028',
       hideObsolete: true,
     }));
+    setMarksFilter('all');
     setCurrentPage(1);
   };
 
@@ -1176,11 +1191,453 @@ export const TestMakerPage: React.FC<TestMakerPageProps> = ({
   };
 
   return (
-    <div className="flex-1 min-h-0 flex flex-col lg:flex-row overflow-hidden bg-[var(--bg-paper)] text-[var(--ink-primary)] select-none relative transition-colors">
+    <div className="flex-1 min-h-0 flex flex-col overflow-hidden bg-[var(--bg-paper)] text-[var(--ink-primary)] select-none relative">
       {/* ===================================================================== */}
-      {/* MOBILE/TABLET TOP TAB BAR: [ Pool (N) | Preview (Q#) | Cart (M) ] (< 1024px) */}
+      {/* UNIFIED SLIM TOP FILTER BAR (h-11, matching Topicals TopBar)          */}
       {/* ===================================================================== */}
-      <div className="flex lg:hidden items-center justify-center p-2 bg-[var(--bg-surface)] border-b border-[var(--border-hairline)] shrink-0 z-30">
+      <div
+        role="region"
+        aria-label="Test Maker Filters"
+        className="relative z-30 min-h-11 bg-[var(--bg-surface)] border-b border-[var(--border-hairline)] px-2.5 sm:px-4 py-1.5 lg:py-0 flex flex-wrap lg:flex-nowrap items-center justify-between gap-2 shrink-0"
+      >
+        {/* Left: Context Title & Count */}
+        <div className="hidden xl:flex items-center gap-1.5 text-xs font-semibold text-[var(--ink-primary)] shrink-0 whitespace-nowrap">
+          <span>Test Maker</span>
+          <span aria-hidden="true" className="text-[var(--border-strong)]">&middot;</span>
+          <span className="font-mono tabular-nums font-medium text-[var(--ink-muted)]">
+            {filteredPool.length.toLocaleString()} Qs
+          </span>
+        </div>
+
+        {/* Center: Search + Primary Filters + Secondary Filters Popover */}
+        <div className="flex items-center gap-1.5 sm:gap-2 flex-1 lg:flex-none justify-start lg:justify-center min-w-0 flex-wrap lg:flex-nowrap">
+          {/* Search Input */}
+          <div className="relative w-40 sm:w-48 lg:w-52 shrink-0">
+            <Search className="w-3.5 h-3.5 absolute left-2.5 top-1/2 -translate-y-1/2 text-[var(--ink-muted)] pointer-events-none" />
+            <input
+              type="text"
+              aria-label="Search topic, question, or year"
+              placeholder="Search topic or Q#..."
+              value={searchInput}
+              onChange={(e) => setSearchInput(e.target.value)}
+              className="w-full h-8 bg-[var(--bg-inset)] focus:bg-[var(--bg-surface)] border border-[var(--border-hairline)] rounded-lg pl-8 pr-6 text-xs text-[var(--ink-primary)] placeholder:text-[var(--ink-muted)] focus:outline-none focus:border-[var(--subject-accent)] transition-colors"
+            />
+            {searchInput && (
+              <button
+                type="button"
+                onClick={() => setSearchInput('')}
+                aria-label="Clear search"
+                className="absolute right-2 top-1/2 -translate-y-1/2 text-[var(--ink-muted)] hover:text-[var(--ink-primary)]"
+              >
+                <X className="w-3 h-3" />
+              </button>
+            )}
+          </div>
+
+          {/* Papers */}
+          <div className="w-32 sm:w-36 shrink-0">
+            <PaperMultiSelect
+              isMath={isMath}
+              isCS={isCS}
+              selectedPaperNums={selectedPaperNums}
+              onChange={(nums) => {
+                setSelectedPaperNums(nums);
+                setCurrentPage(1);
+              }}
+              counts={paperCounts}
+              fullWidth
+              align="left"
+            />
+          </div>
+
+          {/* Subtopics */}
+          <div className="w-36 sm:w-44 shrink-0">
+            <SubtopicMultiSelect
+              hierarchy={subtopicHierarchy}
+              selectedSubtopics={filters.selectedSubtopics}
+              onChange={(subs) => {
+                setFilters((prev) => ({ ...prev, selectedSubtopics: subs }));
+                setCurrentPage(1);
+              }}
+              questions={questions}
+              fullWidth
+              align="left"
+            />
+          </div>
+
+          {/* Quick Type / Calc Switch (>= xl) */}
+          {isMath ? (
+            <div className="hidden xl:flex items-center h-8 bg-[var(--bg-inset)] border border-[var(--border-hairline)] p-0.5 rounded-lg text-xs shrink-0">
+              {(['all', 'non-calc', 'calc'] as const).map((c) => (
+                <button
+                  key={c}
+                  type="button"
+                  onClick={() => {
+                    setCalcFilter(c);
+                    setCurrentPage(1);
+                  }}
+                  className={`h-7 px-2.5 rounded-md transition-colors whitespace-nowrap ${
+                    calcFilter === c
+                      ? 'bg-[var(--action-primary-bg)] text-[var(--action-primary-fg)] font-semibold'
+                      : 'text-[var(--ink-muted)] hover:text-[var(--ink-primary)] font-medium'
+                  }`}
+                >
+                  {c === 'all' ? 'All' : c === 'non-calc' ? 'Non-Calc' : 'Calc'}
+                </button>
+              ))}
+            </div>
+          ) : !isCS ? (
+            <div className="hidden xl:flex items-center h-8 bg-[var(--bg-inset)] border border-[var(--border-hairline)] p-0.5 rounded-lg text-xs shrink-0">
+              {(['all', 'mcq', 'theory'] as const).map((t) => (
+                <button
+                  key={t}
+                  type="button"
+                  onClick={() => {
+                    setFilters((prev) => ({ ...prev, questionType: t }));
+                    setCurrentPage(1);
+                  }}
+                  className={`h-7 px-2.5 rounded-md transition-colors ${
+                    filters.questionType === t
+                      ? 'bg-[var(--action-primary-bg)] text-[var(--action-primary-fg)] font-semibold'
+                      : 'text-[var(--ink-muted)] hover:text-[var(--ink-primary)] font-medium'
+                  }`}
+                >
+                  {t === 'all' ? 'All' : t === 'mcq' ? 'MCQ' : 'Theory'}
+                </button>
+              ))}
+            </div>
+          ) : null}
+
+          {/* Secondary Filters Popover */}
+          <div className="relative shrink-0" ref={filterPopoverRef}>
+            <button
+              type="button"
+              onClick={() => setIsFilterPopoverOpen((prev) => !prev)}
+              className={`h-8 px-2.5 rounded-lg text-xs font-medium flex items-center gap-1.5 border transition-colors ${
+                activeExtraCount > 0 || isFilterPopoverOpen
+                  ? 'bg-[var(--subject-bg)] text-[var(--subject-accent)] border-[var(--subject-border)] font-semibold'
+                  : 'bg-[var(--bg-surface)] text-[var(--ink-secondary)] border-[var(--border-hairline)] hover:border-[var(--border-strong)] hover:text-[var(--ink-primary)]'
+              }`}
+              title="Filter by year, series, marks, tier, variant, or syllabus era"
+            >
+              <SlidersHorizontal className="w-3.5 h-3.5 shrink-0" />
+              <span>Filters</span>
+              {activeExtraCount > 0 && (
+                <span className="font-mono tabular-nums text-[10px] font-bold">
+                  ({activeExtraCount})
+                </span>
+              )}
+            </button>
+
+            {isFilterPopoverOpen && (
+              <div
+                className="absolute right-0 lg:left-0 lg:right-auto top-full mt-1.5 w-80 max-w-[calc(100vw-1.5rem)] p-3.5 space-y-3 rounded-lg bg-[var(--bg-surface)] border border-[var(--border-hairline)] z-50 max-h-[75vh] overflow-y-auto"
+                style={{ boxShadow: 'var(--shadow-popover)' }}
+              >
+                <div className="flex items-center justify-between pb-2 border-b border-[var(--border-hairline)]">
+                  <span className="text-xs font-semibold text-[var(--ink-primary)]">
+                    More Filters
+                  </span>
+                  {activeExtraCount > 0 && (
+                    <button
+                      type="button"
+                      onClick={handleResetSecondaryFilters}
+                      className="text-[11px] font-medium text-rose-600 dark:text-rose-400 hover:underline"
+                    >
+                      Clear
+                    </button>
+                  )}
+                </div>
+
+                {/* Years & Series */}
+                <div className="grid grid-cols-2 gap-2">
+                  <FilterMultiSelect
+                    labelSingular="Year"
+                    labelPlural="Years"
+                    icon={<Calendar className="w-3 h-3 text-[var(--subject-accent)] shrink-0" />}
+                    options={yearOptions}
+                    selectedValues={filters.selectedYears}
+                    onChange={(years) => {
+                      setFilters((prev) => ({ ...prev, selectedYears: years }));
+                      setCurrentPage(1);
+                    }}
+                    badgeFontMono
+                    fullWidth
+                    align="left"
+                  />
+                  <FilterMultiSelect
+                    labelSingular="Series"
+                    labelPlural="Series"
+                    icon={<Calendar className="w-3 h-3 text-[var(--subject-accent)] shrink-0" />}
+                    options={seriesOptions}
+                    selectedValues={filters.selectedSeries}
+                    onChange={(series) => {
+                      setFilters((prev) => ({ ...prev, selectedSeries: series }));
+                      setCurrentPage(1);
+                    }}
+                    showSearch={false}
+                    fullWidth
+                    align="right"
+                  />
+                </div>
+
+                {/* Quick Type / Calc on < xl */}
+                {isMath ? (
+                  <div className="xl:hidden">
+                    <span className="text-[11px] font-medium text-[var(--ink-muted)] block mb-1.5">
+                      Calculator
+                    </span>
+                    <div className="grid grid-cols-3 bg-[var(--bg-inset)] border border-[var(--border-hairline)] p-0.5 rounded-md text-xs">
+                      {(['all', 'non-calc', 'calc'] as const).map((c) => (
+                        <button
+                          key={c}
+                          type="button"
+                          onClick={() => {
+                            setCalcFilter(c);
+                            setCurrentPage(1);
+                          }}
+                          className={`py-1 rounded text-center transition-colors ${
+                            calcFilter === c
+                              ? 'bg-[var(--action-primary-bg)] text-[var(--action-primary-fg)] font-semibold'
+                              : 'text-[var(--ink-muted)] hover:text-[var(--ink-primary)]'
+                          }`}
+                        >
+                          {c === 'all' ? 'All' : c === 'non-calc' ? 'Non-Calc' : 'Calc'}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                ) : !isCS ? (
+                  <div className="xl:hidden">
+                    <span className="text-[11px] font-medium text-[var(--ink-muted)] block mb-1.5">
+                      Question Type
+                    </span>
+                    <div className="grid grid-cols-3 bg-[var(--bg-inset)] border border-[var(--border-hairline)] p-0.5 rounded-md text-xs">
+                      {(['all', 'mcq', 'theory'] as const).map((t) => (
+                        <button
+                          key={t}
+                          type="button"
+                          onClick={() => {
+                            setFilters((prev) => ({ ...prev, questionType: t }));
+                            setCurrentPage(1);
+                          }}
+                          className={`py-1 rounded text-center transition-colors ${
+                            filters.questionType === t
+                              ? 'bg-[var(--action-primary-bg)] text-[var(--action-primary-fg)] font-semibold'
+                              : 'text-[var(--ink-muted)] hover:text-[var(--ink-primary)]'
+                          }`}
+                        >
+                          {t === 'all' ? 'All' : t === 'mcq' ? 'MCQ' : 'Theory'}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                ) : null}
+
+                {/* Marks Range */}
+                <div>
+                  <span className="text-[11px] font-medium text-[var(--ink-muted)] block mb-1.5">
+                    Marks
+                  </span>
+                  <div className="grid grid-cols-5 gap-0.5 bg-[var(--bg-inset)] border border-[var(--border-hairline)] p-0.5 rounded-md text-[11px]">
+                    {(['all', '1m', '2-3m', '4-5m', '6m+'] as const).map((m) => (
+                      <button
+                        key={m}
+                        type="button"
+                        onClick={() => {
+                          setMarksFilter(m);
+                          setCurrentPage(1);
+                        }}
+                        className={`py-1 rounded text-center font-mono tabular-nums transition-colors ${
+                          marksFilter === m
+                            ? 'bg-[var(--action-primary-bg)] text-[var(--action-primary-fg)] font-semibold'
+                            : 'text-[var(--ink-muted)] hover:text-[var(--ink-primary)]'
+                        }`}
+                      >
+                        {m === 'all' ? 'All' : m}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                {/* Tier (non-CS) */}
+                {!isCS && (
+                  <div>
+                    <span className="text-[11px] font-medium text-[var(--ink-muted)] block mb-1.5">
+                      Tier
+                    </span>
+                    <div className="grid grid-cols-3 bg-[var(--bg-inset)] border border-[var(--border-hairline)] p-0.5 rounded-md text-xs">
+                      {(['all', 'core', 'extended'] as const).map((t) => (
+                        <button
+                          key={t}
+                          type="button"
+                          onClick={() => {
+                            setFilters((prev) => ({ ...prev, selectedTier: t }));
+                            setCurrentPage(1);
+                          }}
+                          className={`py-1 rounded text-center transition-colors ${
+                            filters.selectedTier === t
+                              ? 'bg-[var(--action-primary-bg)] text-[var(--action-primary-fg)] font-semibold'
+                              : 'text-[var(--ink-muted)] hover:text-[var(--ink-primary)]'
+                          }`}
+                        >
+                          {t === 'all' ? 'All' : t === 'core' ? 'Core' : 'Extended'}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                {/* Paper Variant */}
+                <div>
+                  <span className="text-[11px] font-medium text-[var(--ink-muted)] block mb-1.5">
+                    Paper Variant
+                  </span>
+                  <div className="grid grid-cols-4 bg-[var(--bg-inset)] border border-[var(--border-hairline)] p-0.5 rounded-md text-xs">
+                    {([
+                      { value: 'all', label: 'All' },
+                      { value: 1, label: 'V1' },
+                      { value: 2, label: 'V2' },
+                      { value: 3, label: 'V3' },
+                    ] as const).map((v) => (
+                      <button
+                        key={String(v.value)}
+                        type="button"
+                        onClick={() => {
+                          setFilters((prev) => ({ ...prev, variant: v.value }));
+                          setCurrentPage(1);
+                        }}
+                        className={`py-1 rounded text-center font-mono tabular-nums transition-colors ${
+                          (filters.variant || 'all') === v.value
+                            ? 'bg-[var(--action-primary-bg)] text-[var(--action-primary-fg)] font-semibold'
+                            : 'text-[var(--ink-muted)] hover:text-[var(--ink-primary)]'
+                        }`}
+                      >
+                        {v.label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                {/* Syllabus Era (Maths 0580) */}
+                {isMath && (
+                  <div>
+                    <span className="text-[11px] font-medium text-[var(--ink-muted)] block mb-1.5">
+                      Syllabus Era
+                    </span>
+                    <div className="grid grid-cols-3 bg-[var(--bg-inset)] border border-[var(--border-hairline)] p-0.5 rounded-md text-[11px]">
+                      {(['2025-2028', '2019-2024', 'all'] as const).map((era) => (
+                        <button
+                          key={era}
+                          type="button"
+                          onClick={() => {
+                            setFilters((prev) => ({ ...prev, syllabusEra: era }));
+                            setCurrentPage(1);
+                          }}
+                          className={`py-1 px-1 rounded text-center truncate transition-colors ${
+                            (filters.syllabusEra === era ||
+                              (era === '2019-2024' && filters.syllabusEra === '2020-2024'))
+                              ? 'bg-[var(--action-primary-bg)] text-[var(--action-primary-fg)] font-semibold'
+                              : 'text-[var(--ink-muted)] hover:text-[var(--ink-primary)]'
+                          }`}
+                        >
+                          {era === '2025-2028' ? '2025–2028' : era === '2019-2024' ? '2019–2024' : 'All'}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                {/* Removed Syllabus Content */}
+                {!isCS && (
+                  <div>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setFilters((prev) => ({ ...prev, hideObsolete: !prev.hideObsolete }));
+                        setCurrentPage(1);
+                      }}
+                      className={`w-full py-1.5 px-3 rounded-md text-xs font-medium flex items-center justify-center gap-1.5 border transition-colors ${
+                        filters.hideObsolete
+                          ? 'bg-emerald-50 dark:bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-300 dark:border-emerald-500/30'
+                          : 'bg-amber-50 dark:bg-amber-500/15 text-amber-800 dark:text-amber-300 border-amber-300 dark:border-amber-500/30'
+                      }`}
+                    >
+                      {filters.hideObsolete ? (
+                        <>
+                          <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
+                          <span>Obsolete Hidden</span>
+                        </>
+                      ) : (
+                        <>
+                          <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
+                          <span>Showing Obsolete</span>
+                        </>
+                      )}
+                    </button>
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
+
+          {/* Quiet Reset when filters are active */}
+          {hasActiveFilters && (
+            <button
+              type="button"
+              onClick={handleResetAllFilters}
+              title="Reset all filters"
+              className="inline-flex items-center gap-1 h-8 px-2 rounded-lg text-xs font-medium text-[var(--ink-muted)] hover:text-[var(--ink-primary)] hover:bg-[var(--bg-inset)] transition-colors shrink-0"
+            >
+              <RotateCcw className="w-3 h-3" />
+              <span className="hidden sm:inline">Reset</span>
+            </button>
+          )}
+        </div>
+
+        {/* Right: Preview View Mode Toggle (Desktop >= lg, matching Topicals) */}
+        <div className="hidden lg:flex items-center h-8 bg-[var(--bg-inset)] p-0.5 rounded-lg border border-[var(--border-hairline)] text-xs shrink-0">
+          <button
+            type="button"
+            onClick={() => setPreviewTab('question')}
+            className={`h-7 px-2.5 rounded-md transition-colors font-medium ${
+              previewTab === 'question'
+                ? 'bg-[var(--action-primary-bg)] text-[var(--action-primary-fg)] font-semibold'
+                : 'text-[var(--ink-muted)] hover:text-[var(--ink-primary)]'
+            }`}
+          >
+            Question
+          </button>
+          <button
+            type="button"
+            onClick={() => setPreviewTab('split')}
+            title="Split View (Space)"
+            className={`h-7 px-2.5 rounded-md transition-colors font-medium ${
+              previewTab === 'split'
+                ? 'bg-[var(--action-primary-bg)] text-[var(--action-primary-fg)] font-semibold'
+                : 'text-[var(--ink-muted)] hover:text-[var(--ink-primary)]'
+            }`}
+          >
+            Split
+          </button>
+          <button
+            type="button"
+            onClick={() => setPreviewTab('ms')}
+            className={`h-7 px-2.5 rounded-md transition-colors font-medium ${
+              previewTab === 'ms'
+                ? 'bg-[var(--action-primary-bg)] text-[var(--action-primary-fg)] font-semibold'
+                : 'text-[var(--ink-muted)] hover:text-[var(--ink-primary)]'
+            }`}
+          >
+            Mark Scheme
+          </button>
+        </div>
+      </div>
+
+      {/* ===================================================================== */}
+      {/* MOBILE/TABLET TOP TAB BAR: [ Pool (N) | Preview (Q#) | Cart (M) ]     */}
+      {/* ===================================================================== */}
+      <div className="flex lg:hidden items-center justify-center p-2 bg-[var(--bg-surface)] border-b border-[var(--border-hairline)] shrink-0 z-20">
         <div className="grid grid-cols-3 gap-1 w-full max-w-md bg-[var(--bg-inset)] p-1 rounded-lg border border-[var(--border-hairline)]">
           <button
             type="button"
@@ -1230,410 +1687,26 @@ export const TestMakerPage: React.FC<TestMakerPageProps> = ({
             }`}
           >
             <FileText className="w-3.5 h-3.5 shrink-0" />
-            <span className="truncate font-mono tabular-nums">Cart ({cartQuestionIds.length})</span>
+            <span className="truncate font-mono tabular-nums">
+              Cart ({cartQuestionIds.length} &middot; {totalCartMarks}m)
+            </span>
           </button>
         </div>
       </div>
 
-      {/* ========================================================================= */}
-      {/* LEFT COLUMN: Clean Progressive Disclosure Search & Topical Pool            */}
-      {/* ========================================================================= */}
+      {/* ===================================================================== */}
+      {/* 3-COLUMN WORKSPACE: Full-Height Pool | Preview | Calm Paper Cart      */}
+      {/* ===================================================================== */}
+      <div className="flex-1 min-h-0 flex overflow-hidden relative">
+      {/* LEFT COLUMN: Clean Full-Height Question Pool */}
       <aside
         className={`
           border-r border-[var(--border-hairline)] bg-[var(--bg-surface)] flex flex-col shrink-0 overflow-hidden
-          w-full lg:w-[340px] lg:min-w-[320px] xl:w-[360px]
+          w-full lg:w-[290px] xl:w-[308px]
           ${mobileTab === 'pool' ? 'flex flex-1 lg:flex-none' : 'hidden lg:flex'}
         `}
       >
-        {/* Filter Controls Header */}
-        <div className="p-3 border-b border-[var(--border-hairline)] bg-[var(--bg-surface)] space-y-2 relative z-30 overflow-visible">
-          {/* Header Row: Title, Available Count, More Constraints Popover & Reset */}
-          <div className="flex items-center justify-between gap-2 relative" ref={filterPopoverRef}>
-            <span className="text-[11px] font-bold uppercase tracking-wider text-[var(--ink-primary)] flex items-center gap-1.5 shrink-0">
-              <Search className="w-3.5 h-3.5 text-[var(--subject-accent)]" />
-              <span>Question Search</span>
-            </span>
-
-            <div className="flex items-center gap-1.5 shrink-0">
-              <span className="text-[11px] font-mono tabular-nums font-semibold text-[var(--subject-accent)]">
-                {filteredPool.length} available
-              </span>
-
-              <button
-                type="button"
-                onClick={() => setIsFilterPopoverOpen((prev) => !prev)}
-                className={`h-6 px-2 rounded-md text-[10.5px] font-semibold flex items-center gap-1 border transition-colors ${
-                  activeExtraCount > 0 || isFilterPopoverOpen
-                    ? 'bg-[var(--subject-bg)] text-[var(--subject-accent)] border-[var(--subject-border)]'
-                    : 'bg-[var(--bg-inset)] text-[var(--ink-secondary)] border-[var(--border-hairline)] hover:border-[var(--border-strong)] hover:text-[var(--ink-primary)]'
-                }`}
-                title="Extra constraints: Variant, Syllabus Era, Obsolete Content"
-              >
-                <SlidersHorizontal className="w-3 h-3 shrink-0" />
-                <span>More</span>
-                {activeExtraCount > 0 && (
-                  <span className="font-mono tabular-nums text-[9px] font-bold px-1 rounded-full bg-[var(--action-primary-bg)] text-[var(--action-primary-fg)]">
-                    {activeExtraCount}
-                  </span>
-                )}
-              </button>
-
-              <button
-                type="button"
-                onClick={handleResetAllFilters}
-                title="Reset all filters"
-                className={`h-6 w-6 rounded-md flex items-center justify-center border transition-colors ${
-                  hasActiveFilters
-                    ? 'bg-[var(--subject-bg)] text-[var(--subject-accent)] border-[var(--subject-border)] hover:opacity-85'
-                    : 'bg-[var(--bg-inset)] text-[var(--ink-muted)] border-[var(--border-hairline)] hover:text-[var(--ink-primary)]'
-                }`}
-              >
-                <RotateCcw className="w-3 h-3" />
-              </button>
-            </div>
-
-            {/* Compact Secondary Constraints Popover (Variant, Syllabus Era, Obsolete toggle) */}
-            {isFilterPopoverOpen && (
-              <div className="absolute top-full right-0 mt-1.5 w-72 max-w-[calc(100vw-1.5rem)] p-3 space-y-3 rounded-xl bg-[var(--bg-surface)] border border-[var(--border-hairline)] shadow-[var(--shadow-popover)] z-50 animate-in fade-in zoom-in-95 duration-150 max-h-[70vh] overflow-y-auto">
-                <div className="flex items-center justify-between pb-1.5 border-b border-[var(--border-hairline)]">
-                  <div className="flex items-center gap-1.5 text-xs font-bold text-[var(--ink-primary)]">
-                    <SlidersHorizontal className="w-3.5 h-3.5 text-[var(--subject-accent)]" />
-                    <span>Extra Constraints</span>
-                  </div>
-                  {activeExtraCount > 0 && (
-                    <button
-                      type="button"
-                      onClick={handleResetSecondaryFilters}
-                      className="text-[11px] text-rose-600 dark:text-rose-400 hover:underline font-semibold transition-colors"
-                    >
-                      Reset
-                    </button>
-                  )}
-                </div>
-
-                {isMath && (
-                  <div>
-                    <label className="text-[10px] font-bold uppercase tracking-wider text-[var(--ink-muted)] block mb-1">
-                      Syllabus Era
-                    </label>
-                    <div className="grid grid-cols-3 bg-[var(--bg-inset)] border border-[var(--border-hairline)] p-0.5 rounded-lg text-xs font-semibold">
-                      {(['2025-2028', '2019-2024', 'all'] as const).map((era) => (
-                        <button
-                          key={era}
-                          type="button"
-                          onClick={() => {
-                            setFilters((prev) => ({ ...prev, syllabusEra: era }));
-                            setCurrentPage(1);
-                          }}
-                          className={`py-1 px-1 rounded-md text-center text-[10.5px] truncate transition-colors ${
-                            (filters.syllabusEra === era || (era === '2019-2024' && filters.syllabusEra === '2020-2024'))
-                              ? 'bg-[var(--action-primary-bg)] text-[var(--action-primary-fg)] font-semibold'
-                              : 'text-[var(--ink-muted)] hover:text-[var(--ink-primary)]'
-                          }`}
-                        >
-                          {era === '2025-2028' ? 'Current 25–28' : era === '2019-2024' ? 'Old 19–24' : 'All Syllabi'}
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-                )}
-
-                {!isCS && (
-                <div>
-                  <label className="text-[10px] font-bold uppercase tracking-wider text-[var(--ink-muted)] block mb-1">
-                    Removed Syllabus Content
-                  </label>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setFilters((prev) => ({ ...prev, hideObsolete: !prev.hideObsolete }));
-                      setCurrentPage(1);
-                    }}
-                    className={`w-full py-1.5 px-3 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 border transition-colors ${
-                      filters.hideObsolete
-                        ? 'bg-emerald-50 dark:bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-300 dark:border-emerald-500/30'
-                        : 'bg-amber-50 dark:bg-amber-500/15 text-amber-800 dark:text-amber-300 border-amber-300 dark:border-amber-500/30'
-                    }`}
-                  >
-                    {filters.hideObsolete ? (
-                      <>
-                        <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400 shrink-0" />
-                        <span>Obsolete Hidden</span>
-                      </>
-                    ) : (
-                      <>
-                        <AlertTriangle className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400 shrink-0" />
-                        <span>Showing Obsolete Content</span>
-                      </>
-                    )}
-                  </button>
-                </div>
-                )}
-
-                <div>
-                  <label className="text-[10px] font-bold uppercase tracking-wider text-[var(--ink-muted)] block mb-1">
-                    Paper Variant
-                  </label>
-                  <div className="grid grid-cols-4 bg-[var(--bg-inset)] border border-[var(--border-hairline)] p-0.5 rounded-lg text-xs font-semibold">
-                    {([
-                      { value: 'all', label: 'All' },
-                      { value: 1, label: 'V1' },
-                      { value: 2, label: 'V2' },
-                      { value: 3, label: 'V3' },
-                    ] as const).map((v) => (
-                      <button
-                        key={String(v.value)}
-                        type="button"
-                        onClick={() => {
-                          setFilters((prev) => ({ ...prev, variant: v.value }));
-                          setCurrentPage(1);
-                        }}
-                        className={`py-1 rounded-md text-center text-[10.5px] font-mono tabular-nums transition-colors ${
-                          (filters.variant || 'all') === v.value
-                            ? 'bg-[var(--action-primary-bg)] text-[var(--action-primary-fg)] font-semibold'
-                            : 'text-[var(--ink-muted)] hover:text-[var(--ink-primary)]'
-                        }`}
-                      >
-                        {v.label}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-              </div>
-            )}
-          </div>
-
-          {/* Row 1: Search Input */}
-          <div className="relative">
-            <Search className="w-3.5 h-3.5 absolute left-2.5 top-1/2 -translate-y-1/2 text-[var(--ink-caption)] pointer-events-none" />
-            <input
-              type="text"
-              placeholder="Search topic, question, or year..."
-              value={searchInput}
-              onChange={(e) => setSearchInput(e.target.value)}
-              className="w-full h-8 bg-[var(--bg-inset)] border border-[var(--border-hairline)] rounded-lg pl-8 pr-6 text-xs text-[var(--ink-primary)] placeholder:text-[var(--ink-caption)] focus:outline-none focus:border-[var(--subject-accent)] transition-colors"
-            />
-            {searchInput && (
-              <button
-                type="button"
-                onClick={() => setSearchInput('')}
-                className="absolute right-2 top-1/2 -translate-y-1/2 text-[var(--ink-muted)] hover:text-[var(--ink-primary)]"
-              >
-                <X className="w-3 h-3" />
-              </button>
-            )}
-          </div>
-
-          {/* Row 2: 2-Column Custom Popover Grid — All Papers (40%) + All Subtopics (60%) */}
-          <div className="grid grid-cols-5 gap-1.5">
-            <div className="col-span-2 min-w-0">
-              <PaperMultiSelect
-                isMath={isMath}
-                isCS={isCS}
-                selectedPaperNums={selectedPaperNums}
-                onChange={(nums) => {
-                  setSelectedPaperNums(nums);
-                  setCurrentPage(1);
-                }}
-                counts={paperCounts}
-                fullWidth
-                align="left"
-              />
-            </div>
-            <div className="col-span-3 min-w-0">
-              <SubtopicMultiSelect
-                hierarchy={subtopicHierarchy}
-                selectedSubtopics={filters.selectedSubtopics}
-                onChange={(subs) => {
-                  setFilters((prev) => ({ ...prev, selectedSubtopics: subs }));
-                  setCurrentPage(1);
-                }}
-                questions={questions}
-                fullWidth
-                align="right"
-              />
-            </div>
-          </div>
-
-          {/* Row 3: 2-Column Custom Popover Grid — All Years + All Series */}
-          <div className="grid grid-cols-2 gap-1.5">
-            <FilterMultiSelect
-              labelSingular="Year"
-              labelPlural="Years"
-              icon={<Calendar className="w-3 h-3 text-[var(--subject-accent)] shrink-0" />}
-              options={yearOptions}
-              selectedValues={filters.selectedYears}
-              onChange={(years) => {
-                setFilters((prev) => ({ ...prev, selectedYears: years }));
-                setCurrentPage(1);
-              }}
-              badgeFontMono
-              fullWidth
-              align="left"
-            />
-
-            <FilterMultiSelect
-              labelSingular="Series"
-              labelPlural="Series"
-              icon={<Calendar className="w-3 h-3 text-[var(--subject-accent)] shrink-0" />}
-              options={seriesOptions}
-              selectedValues={filters.selectedSeries}
-              onChange={(series) => {
-                setFilters((prev) => ({ ...prev, selectedSeries: series }));
-                setCurrentPage(1);
-              }}
-              showSearch={false}
-              fullWidth
-              align="right"
-            />
-          </div>
-
-          {/* Row 4: Question Type / Calc Rule + Cambridge Core/Extended Tier */}
-          <div className="flex items-center gap-1.5">
-            {!isMath ? (
-              <div className="flex-1 grid grid-cols-3 bg-[var(--bg-inset)] border border-[var(--border-hairline)] p-0.5 rounded-lg text-[10.5px] font-semibold">
-                {(['all', 'mcq', 'theory'] as const).map((t) => (
-                  <button
-                    key={t}
-                    type="button"
-                    onClick={() => {
-                      setFilters((prev) => ({ ...prev, questionType: t }));
-                      setCurrentPage(1);
-                    }}
-                    className={`h-6 rounded-md capitalize text-center transition-colors ${
-                      filters.questionType === t
-                        ? 'bg-[var(--action-primary-bg)] text-[var(--action-primary-fg)] font-semibold'
-                        : 'text-[var(--ink-muted)] hover:text-[var(--ink-primary)]'
-                    }`}
-                  >
-                    {t === 'all' ? 'All' : t === 'mcq' ? 'MCQ' : 'Theory'}
-                  </button>
-                ))}
-              </div>
-            ) : (
-              <div className="flex-1 min-w-0 grid grid-cols-[1fr_1.65fr_1fr] bg-[var(--bg-inset)] border border-[var(--border-hairline)] p-0.5 rounded-lg text-[10.5px] font-semibold">
-                {(['all', 'non-calc', 'calc'] as const).map((c) => (
-                  <button
-                    key={c}
-                    type="button"
-                    onClick={() => {
-                      setCalcFilter(c);
-                      setCurrentPage(1);
-                    }}
-                    className={`h-6 rounded-md text-center whitespace-nowrap px-1 transition-colors ${
-                      calcFilter === c
-                        ? 'bg-[var(--action-primary-bg)] text-[var(--action-primary-fg)] font-semibold'
-                        : 'text-[var(--ink-muted)] hover:text-[var(--ink-primary)]'
-                    }`}
-                  >
-                    {c === 'all' ? 'All' : c === 'non-calc' ? 'Non-Calc' : 'Calc'}
-                  </button>
-                ))}
-              </div>
-            )}
-
-            {!isCS && (
-            <div className={`${isMath ? 'w-[124px] shrink-0' : 'flex-1'} grid grid-cols-3 bg-[var(--bg-inset)] border border-[var(--border-hairline)] p-0.5 rounded-lg text-[10.5px] font-semibold`}>
-              {(['all', 'core', 'extended'] as const).map((t) => (
-                <button
-                  key={t}
-                  type="button"
-                  onClick={() => {
-                    setFilters((prev) => ({ ...prev, selectedTier: t }));
-                    setCurrentPage(1);
-                  }}
-                  className={`h-6 rounded-md text-center transition-colors ${
-                    filters.selectedTier === t
-                      ? 'bg-[var(--action-primary-bg)] text-[var(--action-primary-fg)] font-semibold'
-                      : 'text-[var(--ink-muted)] hover:text-[var(--ink-primary)]'
-                  }`}
-                >
-                  {t === 'all' ? 'All' : t === 'core' ? 'Core' : 'Ext'}
-                </button>
-              ))}
-            </div>
-            )}
-          </div>
-
-          {/* Row 5: Standardized Mark-Bucket Chips */}
-          <div className="grid grid-cols-5 gap-0.5 bg-[var(--bg-inset)] border border-[var(--border-hairline)] p-0.5 rounded-lg text-[10.5px]">
-            {(['all', '1m', '2-3m', '4-5m', '6m+'] as const).map((m) => (
-              <button
-                key={m}
-                type="button"
-                onClick={() => {
-                  setMarksFilter(m);
-                  setCurrentPage(1);
-                }}
-                className={`h-6 rounded-md text-center font-mono tabular-nums font-medium transition-colors ${
-                  marksFilter === m
-                    ? 'bg-[var(--action-primary-bg)] text-[var(--action-primary-fg)] font-semibold'
-                    : 'text-[var(--ink-muted)] hover:text-[var(--ink-primary)]'
-                }`}
-              >
-                {m === 'all' ? 'All m' : m}
-              </button>
-            ))}
-          </div>
-
-          {/* Active Extra Constraint Chips (Variant / Era / Obsolete) */}
-          {activeExtraCount > 0 && (
-            <div className="flex items-center gap-1.5 flex-wrap pt-1.5 border-t border-[var(--border-hairline)]">
-              {filters.variant && filters.variant !== 'all' && (
-                <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-[var(--bg-inset)] border border-[var(--border-hairline)] text-[10px] text-[var(--ink-secondary)] font-mono tabular-nums">
-                  V{filters.variant}
-                  <button
-                    type="button"
-                    onClick={() => setFilters((prev) => ({ ...prev, variant: 'all' }))}
-                    className="hover:text-rose-500 transition-colors"
-                  >
-                    <X className="w-2.5 h-2.5" />
-                  </button>
-                </span>
-              )}
-
-              {isMath && filters.syllabusEra && filters.syllabusEra !== 'all' && (
-                <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-[var(--subject-bg)] border border-[var(--subject-border)] text-[10px] text-[var(--subject-accent)]">
-                  {filters.syllabusEra === '2025-2028'
-                    ? 'New 25–28'
-                    : filters.syllabusEra === '2019-2024' || filters.syllabusEra === '2020-2024'
-                    ? 'Old 19–24'
-                    : filters.syllabusEra}
-                  <button
-                    type="button"
-                    onClick={() => setFilters((prev) => ({ ...prev, syllabusEra: 'all' }))}
-                    className="hover:text-rose-500 transition-colors"
-                  >
-                    <X className="w-2.5 h-2.5" />
-                  </button>
-                </span>
-              )}
-
-              {!isCS && filters.hideObsolete === false && (
-                <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-amber-500/15 border border-amber-500/25 text-[10px] text-amber-700 dark:text-amber-300">
-                  Showing Obsolete
-                  <button
-                    type="button"
-                    onClick={() => setFilters((prev) => ({ ...prev, hideObsolete: true }))}
-                    className="hover:text-rose-500 transition-colors"
-                  >
-                    <X className="w-2.5 h-2.5" />
-                  </button>
-                </span>
-              )}
-
-              <button
-                type="button"
-                onClick={handleResetSecondaryFilters}
-                className="text-[10px] text-rose-600 dark:text-rose-400 hover:underline font-semibold ml-1"
-              >
-                Clear
-              </button>
-            </div>
-          )}
-        </div>
-
-        {/* Filtered Questions List: High-Density Fast Skim Cards */}
+        {/* Filtered Questions List */}
         <div className="flex-1 overflow-y-auto p-2 space-y-1.5 pb-4 bg-[var(--bg-paper)]">
           {pagedQuestions.length === 0 ? (
             <div className="p-8 text-center text-[var(--ink-muted)]">
@@ -1664,30 +1737,30 @@ export const TestMakerPage: React.FC<TestMakerPageProps> = ({
                     }
                   }}
                   style={isSelected ? { borderLeftColor: 'var(--subject-accent)' } : undefined}
-                  className={`p-2.5 rounded-lg cursor-pointer transition-colors border ${
+                  className={`p-2.5 rounded-lg cursor-pointer transition-colors border-y border-r border-l-[3px] ${
                     isSelected
-                      ? 'bg-[var(--subject-bg)] border-[var(--subject-border)] border-l-[3px]'
+                      ? 'bg-[var(--subject-bg)] border-y-[var(--subject-border)] border-r-[var(--subject-border)]'
                       : isInCart
-                      ? 'bg-emerald-50/70 dark:bg-emerald-950/20 border-emerald-200 dark:border-emerald-800/60 border-l-[3px] border-l-emerald-600 dark:border-l-emerald-500 hover:bg-emerald-50 dark:hover:bg-emerald-950/30'
-                      : 'bg-[var(--bg-surface)] hover:bg-[var(--bg-inset)] border-[var(--border-hairline)] hover:border-[var(--border-strong)]'
+                      ? 'bg-emerald-50/70 dark:bg-emerald-950/20 border-y-emerald-200 border-r-emerald-200 dark:border-y-emerald-800/60 dark:border-r-emerald-800/60 border-l-emerald-600 dark:border-l-emerald-500 hover:bg-emerald-50 dark:hover:bg-emerald-950/30'
+                      : 'bg-[var(--bg-surface)] hover:bg-[var(--bg-inset)] border-y-[var(--border-hairline)] border-r-[var(--border-hairline)] border-l-transparent hover:border-y-[var(--border-strong)] hover:border-r-[var(--border-strong)]'
                   }`}
                 >
-                  <div className="relative z-10 flex items-center justify-between gap-1.5 mb-1">
-                    <div className="flex items-center gap-1.5 text-xs">
+                  <div className="flex items-center justify-between gap-1.5 mb-1">
+                    <div className="flex items-center gap-1.5 text-xs min-w-0">
                       <span
-                        className="font-mono tabular-nums font-bold text-xs"
+                        className="font-mono tabular-nums font-bold text-xs shrink-0"
                         style={isSelected ? { color: 'var(--subject-accent)' } : undefined}
                       >
                         Q{qNum}
                       </span>
                       <span aria-hidden="true" className="text-[var(--border-strong)]">&middot;</span>
-                      <span className="font-mono tabular-nums text-[11px] font-medium text-[var(--ink-secondary)]">
+                      <span className="font-mono tabular-nums text-[11px] font-medium text-[var(--ink-secondary)] shrink-0">
                         {q.marks ?? q.total_marks ?? 1}m
                       </span>
                       {isMath && meta.isNonCalc && (
                         <>
                           <span aria-hidden="true" className="text-[var(--border-strong)]">&middot;</span>
-                          <span className="text-[11px] font-medium text-rose-700 dark:text-rose-400">
+                          <span className="text-[11px] font-medium text-rose-700 dark:text-rose-400 truncate">
                             Non-Calc
                           </span>
                         </>
@@ -1705,10 +1778,10 @@ export const TestMakerPage: React.FC<TestMakerPageProps> = ({
                         }
                       }}
                       title={isInCart ? 'Remove from test' : 'Add to test'}
-                      className={`flex items-center justify-center gap-1 h-6 px-2 rounded-md text-[11px] font-semibold transition-colors active:scale-95 ${
+                      className={`flex items-center justify-center gap-1 h-6 px-2 rounded-md text-[11px] font-semibold transition-colors shrink-0 ${
                         isInCart
                           ? 'bg-emerald-50 dark:bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-500/40'
-                          : 'bg-[var(--bg-inset)] text-[var(--ink-secondary)] border border-[var(--border-hairline)] hover:border-[var(--border-strong)] hover:text-[var(--ink-primary)]'
+                          : 'bg-[var(--bg-inset)] text-[var(--ink-secondary)] border border-[var(--border-hairline)] hover:bg-[var(--action-primary-bg)] hover:text-[var(--action-primary-fg)] hover:border-[var(--action-primary-bg)]'
                       }`}
                     >
                       {isInCart ? (
@@ -1726,30 +1799,19 @@ export const TestMakerPage: React.FC<TestMakerPageProps> = ({
                   </div>
 
                   <p
-                    className="relative z-10 text-[11px] text-[var(--ink-primary)] truncate font-medium"
+                    className="text-[11px] text-[var(--ink-primary)] truncate font-medium"
                     title={q.subtopic || q.topic}
                   >
                     {q.subtopic || q.topic}
                   </p>
-                  <div className="relative z-10 flex items-center justify-between gap-2 text-[10px] text-[var(--ink-muted)] mt-1 tabular-nums">
-                    <span className="inline-flex items-center gap-1 min-w-0 truncate">
-                      <span className="font-mono font-semibold text-[var(--ink-secondary)]">
-                        {meta.paperLabel}
-                      </span>
-                      {meta.seriesTag && (
-                        <>
-                          <span className="text-[var(--ink-caption)]">·</span>
-                          <span className="font-mono">{meta.seriesTag}</span>
-                        </>
-                      )}
-                      {meta.year && meta.seriesTag !== String(meta.year) && (
-                        <span className="text-[var(--ink-caption)]">({meta.year})</span>
-                      )}
+                  <p className="text-[10px] text-[var(--ink-muted)] mt-0.5 truncate tabular-nums">
+                    <span className="font-mono font-medium text-[var(--ink-secondary)]">
+                      {meta.paperLabel}
                     </span>
-                    <span className="px-1.5 py-0.5 rounded text-[10px] font-medium bg-[var(--bg-inset)] text-[var(--ink-secondary)] border border-[var(--border-hairline)] shrink-0">
-                      {qType === 'mcq' ? 'MCQ' : 'Theory'}
-                    </span>
-                  </div>
+                    {meta.seriesTag && <> &middot; <span className="font-mono">{meta.seriesTag}</span></>}
+                    {meta.year && meta.seriesTag !== String(meta.year) && <> ({meta.year})</>}
+                    {!isMath && !isCS && <> &middot; {qType === 'mcq' ? 'MCQ' : 'Theory'}</>}
+                  </p>
                 </div>
               );
             })
@@ -1791,43 +1853,40 @@ export const TestMakerPage: React.FC<TestMakerPageProps> = ({
       {/* ========================================================================= */}
       <main
         className={`
-          flex-1 min-w-0 flex flex-col h-full bg-[var(--bg-paper)] overflow-hidden border-r border-[var(--border-hairline)]
+          flex-1 min-w-0 flex flex-col h-full bg-[var(--bg-paper)] overflow-hidden
           w-full
           ${mobileTab === 'preview' ? 'flex' : 'hidden lg:flex'}
         `}
       >
-        {/* Preview Header Bar */}
-        <div className="h-14 px-2.5 sm:px-4 border-b border-[var(--border-hairline)] bg-[var(--bg-surface)] flex items-center justify-between shrink-0 gap-2 overflow-hidden">
+        {/* Clean Preview Header Bar */}
+        <div className="h-11 px-3 sm:px-4 border-b border-[var(--border-hairline)] bg-[var(--bg-surface)] flex items-center justify-between shrink-0 gap-2 overflow-hidden">
           {activePreviewQuestion ? (
             <div className="flex items-center gap-1.5 sm:gap-2 flex-1 min-w-0 overflow-hidden">
-              {/* Prev / Next question navigation with [← / →] hotkey hint */}
               <div className="flex items-center gap-1 shrink-0">
                 <button
                   type="button"
                   onClick={goToPrevQuestion}
                   disabled={filteredPool.length <= 1}
-                  title="Previous question (Arrow Left, Arrow Up, j)"
-                  className="w-7 h-7 flex items-center justify-center rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-surface)] hover:bg-[var(--bg-inset)] text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] disabled:opacity-30 disabled:pointer-events-none transition-colors active:scale-95 shrink-0"
+                  aria-label="Previous question"
+                  title="Previous question (←, ↑, K)"
+                  className="w-7 h-7 flex items-center justify-center rounded-md border border-[var(--border-hairline)] bg-[var(--bg-surface)] hover:bg-[var(--bg-inset)] text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] disabled:opacity-30 disabled:pointer-events-none transition-colors shrink-0"
                 >
-                  <ChevronLeft className="w-4 h-4" />
+                  <ChevronLeft className="w-3.5 h-3.5" />
                 </button>
                 <button
                   type="button"
                   onClick={goToNextQuestion}
                   disabled={filteredPool.length <= 1}
-                  title="Next question (Arrow Right, Arrow Down, j)"
-                  className="w-7 h-7 flex items-center justify-center rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-surface)] hover:bg-[var(--bg-inset)] text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] disabled:opacity-30 disabled:pointer-events-none transition-colors active:scale-95 shrink-0"
+                  aria-label="Next question"
+                  title="Next question (→, ↓, J)"
+                  className="w-7 h-7 flex items-center justify-center rounded-md border border-[var(--border-hairline)] bg-[var(--bg-surface)] hover:bg-[var(--bg-inset)] text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] disabled:opacity-30 disabled:pointer-events-none transition-colors shrink-0"
                 >
-                  <ChevronRight className="w-4 h-4" />
+                  <ChevronRight className="w-3.5 h-3.5" />
                 </button>
-                <span className="hidden 2xl:inline-flex items-center text-[10px] font-mono px-1.5 py-0.5 rounded bg-[var(--bg-inset)] text-[var(--ink-muted)] border border-[var(--border-hairline)] select-none shrink-0 whitespace-nowrap">
-                  ← / →
-                </span>
               </div>
 
-              {/* Full Cambridge Paper Origin & Metadata (clean typography) */}
               <span
-                className={`inline-flex font-mono tabular-nums font-bold text-xs tracking-tight shrink-0 whitespace-nowrap ${previewSubjectTheme.textClass}`}
+                className={`inline-flex font-mono tabular-nums font-bold text-xs sm:text-sm tracking-tight shrink-0 whitespace-nowrap ${previewSubjectTheme.textClass}`}
                 title={
                   previewMeta?.paperLabel
                     ? `${previewMeta.paperLabel}${previewMeta.seriesTag ? ` · ${previewMeta.seriesTag}` : ''}${previewMeta.year && previewMeta.seriesTag !== String(previewMeta.year) ? ` (${previewMeta.year})` : ''} · Q${previewQNum}`
@@ -1841,12 +1900,10 @@ export const TestMakerPage: React.FC<TestMakerPageProps> = ({
 
               <span aria-hidden="true" className="hidden sm:inline text-[var(--border-strong)]">&middot;</span>
 
-              {/* Marks */}
               <span className="hidden sm:inline font-mono tabular-nums text-xs font-medium text-[var(--ink-secondary)] shrink-0 whitespace-nowrap">
                 {activePreviewQuestion.marks ?? activePreviewQuestion.total_marks ?? 1}m
               </span>
 
-              {/* Non-Calc / Calc (Mathematics 0580 only) */}
               {isMath && previewMeta && (
                 <>
                   <span aria-hidden="true" className="hidden sm:inline text-[var(--border-strong)]">&middot;</span>
@@ -1856,14 +1913,12 @@ export const TestMakerPage: React.FC<TestMakerPageProps> = ({
                         ? 'text-rose-700 dark:text-rose-400'
                         : 'text-[var(--ink-muted)]'
                     }`}
-                    title={previewMeta.isNonCalc ? 'Non-Calculator Paper (Cambridge 0580 P1 & P2 2025+)' : 'Calculator Permitted'}
                   >
                     {previewMeta.isNonCalc ? 'Non-Calc' : 'Calc'}
                   </span>
                 </>
               )}
 
-              {/* Tier */}
               {previewMeta?.tier && (
                 <>
                   <span aria-hidden="true" className="hidden md:inline text-[var(--border-strong)]">&middot;</span>
@@ -1873,14 +1928,13 @@ export const TestMakerPage: React.FC<TestMakerPageProps> = ({
                 </>
               )}
 
-              <span aria-hidden="true" className="hidden 2xl:inline text-[var(--border-strong)]">&middot;</span>
+              <span aria-hidden="true" className="hidden xl:inline text-[var(--border-strong)]">&middot;</span>
 
-              {/* Topic / Subtopic */}
               <span
-                className="text-xs text-[var(--ink-secondary)] font-medium min-w-0 flex-1 truncate hidden 2xl:block"
-                title={`${activePreviewQuestion.topic} / ${activePreviewQuestion.subtopic}`}
+                className="text-xs text-[var(--ink-secondary)] font-medium min-w-0 flex-1 truncate hidden xl:block"
+                title={`${activePreviewQuestion.topic} · ${activePreviewQuestion.subtopic}`}
               >
-                {activePreviewQuestion.topic} / {activePreviewQuestion.subtopic}
+                {activePreviewQuestion.topic} &middot; {activePreviewQuestion.subtopic}
               </span>
             </div>
           ) : (
@@ -1889,50 +1943,41 @@ export const TestMakerPage: React.FC<TestMakerPageProps> = ({
             </span>
           )}
 
-          {/* Preview Controls & Add/Remove Action */}
-          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
-            <div className="flex items-center bg-[var(--bg-inset)] p-0.5 rounded-lg border border-[var(--border-hairline)] text-xs shrink-0">
+          {/* Mobile View Toggle (< lg) + Primary Add/Remove Button */}
+          <div className="flex items-center gap-2 shrink-0">
+            <div className="flex lg:hidden items-center bg-[var(--bg-inset)] p-0.5 rounded-md border border-[var(--border-hairline)] text-[11px]">
               <button
                 type="button"
                 onClick={() => setPreviewTab('question')}
-                title="Question Only"
-                className={`inline-flex items-center gap-1.5 px-2 sm:px-2.5 py-1 rounded-md transition-colors font-medium whitespace-nowrap shrink-0 ${
+                className={`px-2 py-0.5 rounded font-medium ${
                   previewTab === 'question'
-                    ? 'bg-[var(--action-primary-bg)] text-[var(--action-primary-fg)] font-semibold'
-                    : 'text-[var(--ink-muted)] hover:text-[var(--ink-primary)]'
+                    ? 'bg-[var(--action-primary-bg)] text-[var(--action-primary-fg)]'
+                    : 'text-[var(--ink-muted)]'
                 }`}
               >
-                <Eye className="w-3.5 h-3.5 shrink-0" />
-                <span className="hidden 2xl:inline">Question</span>
+                Q
               </button>
               <button
                 type="button"
                 onClick={() => setPreviewTab('split')}
-                title="Side-by-Side Split View (Space)"
-                className={`hidden md:inline-flex items-center gap-1.5 px-2 sm:px-2.5 py-1 rounded-md transition-colors font-medium whitespace-nowrap shrink-0 ${
+                className={`px-2 py-0.5 rounded font-medium ${
                   previewTab === 'split'
-                    ? 'bg-[var(--action-primary-bg)] text-[var(--action-primary-fg)] font-semibold'
-                    : 'text-[var(--ink-muted)] hover:text-[var(--ink-primary)]'
+                    ? 'bg-[var(--action-primary-bg)] text-[var(--action-primary-fg)]'
+                    : 'text-[var(--ink-muted)]'
                 }`}
               >
-                <Columns className="w-3.5 h-3.5 shrink-0" />
-                <span className="hidden 2xl:inline">Side-by-Side</span>
-                <span className="hidden 2xl:inline-block text-[9px] font-mono opacity-75 px-1 py-0.2 rounded border border-current/25 select-none">
-                  Space
-                </span>
+                Split
               </button>
               <button
                 type="button"
                 onClick={() => setPreviewTab('ms')}
-                title="Mark Scheme Only"
-                className={`inline-flex items-center gap-1.5 px-2 sm:px-2.5 py-1 rounded-md transition-colors font-medium whitespace-nowrap shrink-0 ${
+                className={`px-2 py-0.5 rounded font-medium ${
                   previewTab === 'ms'
-                    ? 'bg-[var(--action-primary-bg)] text-[var(--action-primary-fg)] font-semibold'
-                    : 'text-[var(--ink-muted)] hover:text-[var(--ink-primary)]'
+                    ? 'bg-[var(--action-primary-bg)] text-[var(--action-primary-fg)]'
+                    : 'text-[var(--ink-muted)]'
                 }`}
               >
-                <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
-                <span className="hidden 2xl:inline">Mark Scheme</span>
+                MS
               </button>
             </div>
 
@@ -1940,7 +1985,7 @@ export const TestMakerPage: React.FC<TestMakerPageProps> = ({
               <button
                 type="button"
                 onClick={handleToggleCartActive}
-                className={`flex items-center gap-1.5 px-2.5 sm:px-3.5 py-1.5 sm:py-2 rounded-lg text-xs font-semibold transition-colors active:scale-95 shrink-0 whitespace-nowrap ${
+                className={`flex items-center gap-1.5 h-8 px-3 rounded-md text-xs font-semibold transition-colors shrink-0 whitespace-nowrap ${
                   cartQuestionIds.includes(activePreviewQuestion.id)
                     ? 'bg-rose-50 dark:bg-rose-500/15 text-rose-700 dark:text-rose-300 border border-rose-300 dark:border-rose-500/40 hover:bg-rose-100 dark:hover:bg-rose-500/25'
                     : 'bg-[var(--action-primary-bg)] hover:bg-[var(--action-primary-hover)] text-[var(--action-primary-fg)]'
@@ -1949,19 +1994,12 @@ export const TestMakerPage: React.FC<TestMakerPageProps> = ({
                 {cartQuestionIds.includes(activePreviewQuestion.id) ? (
                   <>
                     <Trash2 className="w-3.5 h-3.5 shrink-0" />
-                    <span className="hidden sm:inline">Remove</span>
-                    <span className="hidden 2xl:inline-block text-[10px] font-mono font-normal opacity-75 px-1 py-0.2 rounded border border-current/20 select-none">
-                      A
-                    </span>
+                    <span>Remove</span>
                   </>
                 ) : (
                   <>
                     <Plus className="w-3.5 h-3.5 shrink-0" />
-                    <span className="2xl:hidden">Add</span>
-                    <span className="hidden 2xl:inline">Add to Test</span>
-                    <span className="hidden 2xl:inline-block text-[10px] font-mono font-normal opacity-80 px-1 py-0.2 rounded border border-current/25 select-none">
-                      A
-                    </span>
+                    <span>Add to Test</span>
                   </>
                 )}
               </button>
@@ -1969,7 +2007,7 @@ export const TestMakerPage: React.FC<TestMakerPageProps> = ({
           </div>
         </div>
 
-        {/* Preview Canvas Workspace: Vertical stack below 2xl when split, side-by-side at 2xl+ */}
+        {/* Preview Canvas Workspace */}
         <div
           className={`flex-1 relative bg-[var(--bg-paper)] ${
             previewTab === 'split'
@@ -2065,22 +2103,21 @@ export const TestMakerPage: React.FC<TestMakerPageProps> = ({
       </main>
 
       {/* ========================================================================= */}
-      {/* FLOATING EXAM CART BADGE BUTTON (1024px - 1279px)                         */}
-      {/* Hidden on < 1024px where the top [ Pool | Preview | Cart ] bar is shown   */}
+      {/* FLOATING PAPER CART BUTTON (1024px - 1279px)                              */}
       {/* ========================================================================= */}
       {!isCartDrawerOpen && mobileTab !== 'cart' && (
         <div className="fixed bottom-5 right-5 z-40 hidden lg:block xl:hidden">
           <button
             type="button"
-            onClick={() => {
-              setIsCartDrawerOpen(true);
-            }}
-            className="flex items-center gap-2.5 px-4 py-2.5 rounded-full bg-[var(--action-primary-bg)] hover:bg-[var(--action-primary-hover)] text-[var(--action-primary-fg)] font-semibold text-xs shadow-[var(--shadow-popover)] border border-[var(--border-strong)] active:scale-95 transition-colors"
+            onClick={() => setIsCartDrawerOpen(true)}
+            className="flex items-center gap-2.5 px-4 py-2.5 rounded-full bg-[var(--action-primary-bg)] hover:bg-[var(--action-primary-hover)] text-[var(--action-primary-fg)] font-semibold text-xs border border-[var(--border-strong)] transition-colors select-none"
+            style={{ boxShadow: 'var(--shadow-popover)' }}
+            title="Open Paper Cart"
           >
             <FileText className="w-4 h-4 shrink-0" />
-            <span>Quiz Cart ({cartQuestionIds.length})</span>
-            <span className="px-2 py-0.5 rounded-full bg-[var(--bg-surface)] text-[var(--ink-primary)] border border-[var(--border-hairline)] font-bold font-mono tabular-nums text-[11px]">
-              {totalCartMarks} / {targetMarks}m
+            <span>Paper Cart ({cartQuestionIds.length})</span>
+            <span className="font-mono tabular-nums text-[11px] opacity-85">
+              {totalCartMarks}m
             </span>
           </button>
         </div>
@@ -2089,7 +2126,7 @@ export const TestMakerPage: React.FC<TestMakerPageProps> = ({
       {/* Laptop Backdrop for Cart Drawer (1024px - 1279px) */}
       {isCartDrawerOpen && (
         <div
-          className="hidden lg:block xl:hidden fixed inset-0 top-14 z-40 bg-slate-950/50 backdrop-blur-sm animate-in fade-in duration-150"
+          className="hidden lg:block xl:hidden fixed inset-0 top-14 z-40 bg-slate-950/50"
           onClick={() => {
             setIsCartDrawerOpen(false);
             if (mobileTab === 'cart') setMobileTab('pool');
@@ -2098,126 +2135,111 @@ export const TestMakerPage: React.FC<TestMakerPageProps> = ({
       )}
 
       {/* ========================================================================= */}
-      {/* RIGHT COLUMN: Quiz Cart & Dynamic Mark Target Meter & Exporter            */}
+      {/* RIGHT COLUMN: Calm, Flat Paper Cart & PDF Builder                         */}
       {/* ========================================================================= */}
       <aside
         className={`
-          bg-[var(--bg-surface)] flex flex-col shrink-0 transition-transform duration-200
+          bg-[var(--bg-surface)] flex flex-col shrink-0 overflow-hidden transition-transform duration-200
           w-full flex-1 min-h-0 h-full max-h-full lg:flex-none
-          lg:fixed lg:top-14 lg:bottom-0 lg:right-0 lg:z-50 lg:w-[26rem] lg:border-l lg:border-[var(--border-hairline)] lg:shadow-[var(--shadow-popover)]
-          xl:static xl:w-84 2xl:w-96 xl:z-auto xl:border-l xl:border-[var(--border-hairline)] xl:shadow-none xl:translate-x-0
+          lg:fixed lg:top-14 lg:bottom-0 lg:right-0 lg:z-50 lg:w-[22rem] lg:border-l lg:border-[var(--border-hairline)]
+          xl:static xl:w-[316px] 2xl:w-[340px] xl:z-auto xl:border-l xl:border-[var(--border-hairline)] xl:translate-x-0
           ${mobileTab === 'cart' ? 'flex' : 'hidden'}
           ${isCartDrawerOpen ? 'lg:translate-x-0 lg:flex' : 'lg:translate-x-full xl:translate-x-0 xl:flex'}
         `}
+        style={isCartDrawerOpen && mobileTab !== 'cart' ? { boxShadow: 'var(--shadow-popover)' } : undefined}
       >
-        {/* Dedicated Sticky Mobile/Tablet/Laptop Navigation Header inside Cart (< 1280px) */}
-        <div className="flex xl:hidden items-center justify-between px-3 py-2.5 bg-[var(--bg-inset)] border-b border-[var(--border-hairline)] shrink-0 sticky top-0 z-20">
-          <button
-            type="button"
-            onClick={() => {
-              setIsCartDrawerOpen(false);
-              setMobileTab('pool');
-            }}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[var(--bg-surface)] border border-[var(--border-hairline)] text-xs font-semibold text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] hover:border-[var(--border-strong)] active:scale-95 transition-colors"
-          >
-            <ChevronLeft className="w-4 h-4" />
-            <span>Back to Pool</span>
-          </button>
-
-          <span className="text-xs font-semibold text-[var(--ink-primary)] font-mono tabular-nums">
-            Quiz Cart ({cartQuestionIds.length})
-          </span>
-
-          <button
-            type="button"
-            onClick={() => {
-              setIsCartDrawerOpen(false);
-              if (mobileTab === 'cart') setMobileTab('pool');
-            }}
-            aria-label="Close Quiz Cart"
-            title="Close Quiz Cart"
-            className="w-8 h-8 rounded-lg flex items-center justify-center bg-[var(--bg-surface)] border border-[var(--border-hairline)] text-[var(--ink-muted)] hover:text-[var(--ink-primary)] hover:border-[var(--border-strong)] active:scale-95 transition-colors"
-          >
-            <X className="w-4 h-4" />
-          </button>
-        </div>
-
-        {/* Scrollable Cart Content Wrapper */}
-        <div className="flex-1 min-h-0 overflow-y-auto xl:overflow-hidden flex flex-col [-webkit-overflow-scrolling:touch]">
-
-        {/* Cart Top Header: Title & Actions */}
-        <div className="p-3 border-b border-[var(--border-hairline)] bg-[var(--bg-surface)] space-y-2 shrink-0">
-          <div className="flex items-center justify-between">
-            <h3 className="text-xs font-semibold text-[var(--ink-primary)] flex items-center gap-1.5">
-              <FileText className="w-3.5 h-3.5 text-[var(--subject-accent)]" />
-              Paper Cart
-            </h3>
-            <div className="flex items-center gap-1.5">
-              {cartQuestionIds.length > 0 && (
-                <>
-                  <button
-                    type="button"
-                    onClick={handleShuffleCart}
-                    title="Shuffle questions order"
-                    className="p-1 rounded-lg hover:bg-[var(--bg-inset)] text-[var(--ink-muted)] hover:text-[var(--ink-primary)] transition-colors"
-                  >
-                    <Shuffle className="w-3.5 h-3.5" />
-                  </button>
-                  <button
-                    type="button"
-                    onClick={handleClearCartWithUndo}
-                    className="text-[11px] text-rose-600 dark:text-rose-400 hover:underline font-semibold transition-colors"
-                  >
-                    Clear All
-                  </button>
-                </>
-              )}
-            </div>
-          </div>
-
-          {/* Test Title Input */}
-          <div>
+        {/* Zone 1: Flat Cart Header, Inline Target Bar & Builder Controls */}
+        <div className="px-3.5 py-3 border-b border-[var(--border-hairline)] bg-[var(--bg-surface)] space-y-2.5 shrink-0">
+          {/* Paper Title + Subtle Actions */}
+          <div className="flex items-center gap-1.5">
             <input
               type="text"
               value={testTitle}
               onChange={(e) => onSetTestTitle(e.target.value)}
-              placeholder="e.g. Physics 3.2 Waves Topical Homework"
-              className="w-full bg-[var(--bg-inset)] border border-[var(--border-hairline)] rounded-lg px-2.5 py-1.5 text-xs text-[var(--ink-primary)] font-medium placeholder:text-[var(--ink-caption)] focus:outline-none focus:border-[var(--subject-accent)] transition-colors"
+              placeholder="Paper title..."
+              aria-label="Paper Title"
+              className="flex-1 min-w-0 bg-transparent hover:bg-[var(--bg-inset)] focus:bg-[var(--bg-inset)] border border-transparent hover:border-[var(--border-hairline)] focus:border-[var(--subject-accent)] rounded-md px-2 py-1 -ml-2 text-[13px] font-semibold text-[var(--ink-primary)] placeholder:text-[var(--ink-muted)] focus:outline-none transition-colors truncate"
             />
+            {cartQuestionIds.length > 0 && (
+              <>
+                <button
+                  type="button"
+                  onClick={handleShuffleCart}
+                  aria-label="Shuffle questions order"
+                  title="Shuffle order"
+                  className="p-1.5 rounded-md hover:bg-[var(--bg-inset)] text-[var(--ink-muted)] hover:text-[var(--ink-primary)] transition-colors shrink-0"
+                >
+                  <Shuffle className="w-3.5 h-3.5" />
+                </button>
+                <button
+                  type="button"
+                  onClick={handleClearCartWithUndo}
+                  className="text-[11px] text-rose-600 hover:text-rose-700 dark:text-rose-400 font-medium px-1 transition-colors shrink-0"
+                  title="Clear all questions"
+                >
+                  Clear
+                </button>
+              </>
+            )}
+            <button
+              type="button"
+              onClick={() => {
+                setIsCartDrawerOpen(false);
+                if (mobileTab === 'cart') setMobileTab('preview');
+              }}
+              aria-label="Close paper cart"
+              className="w-7 h-7 rounded-md flex items-center justify-center text-[var(--ink-muted)] hover:text-[var(--ink-primary)] hover:bg-[var(--bg-subtle)] xl:hidden shrink-0"
+            >
+              <X className="w-4 h-4" />
+            </button>
           </div>
 
-          {/* Dynamic Mark Target Meter */}
-          <div className="p-2.5 rounded-xl bg-[var(--bg-inset)] border border-[var(--border-hairline)] space-y-2">
-            {/* Numbers & Status Badge */}
-            <div className="flex items-center justify-between">
-              <div className="flex items-baseline gap-1.5">
-                <span className="text-lg font-extrabold font-mono tabular-nums text-[var(--ink-primary)]">
-                  {totalCartMarks}
+          {/* Inline Progress Summary + Target Line */}
+          <div className="space-y-1.5">
+            <div className="flex items-baseline justify-between gap-2 text-xs tabular-nums">
+              <div className="flex items-baseline gap-1.5 min-w-0">
+                <span className="font-mono font-bold text-sm text-[var(--ink-primary)]">
+                  {totalCartMarks} / {targetMarks}
                 </span>
-                <span className="text-xs font-semibold text-[var(--ink-caption)]">/</span>
-                <span className="text-xs font-bold font-mono tabular-nums text-[var(--ink-muted)]">
-                  {targetMarks} Marks
+                <span className="text-[11px] text-[var(--ink-muted)]">marks</span>
+                <span aria-hidden="true" className="text-[var(--border-strong)]">&middot;</span>
+                <span className="text-[11px] text-[var(--ink-muted)] font-mono">
+                  {cartQuestions.length} Qs
                 </span>
+                <span aria-hidden="true" className="text-[var(--border-strong)]">&middot;</span>
+                <span className="text-[11px] text-[var(--ink-muted)] font-mono">
+                  {formatDuration(targetTimeMinutes)}
+                </span>
+                {isMath && cartHasNonCalc && (
+                  <>
+                    <span aria-hidden="true" className="text-[var(--border-strong)]">&middot;</span>
+                    <span className="text-[11px] font-medium text-rose-700 dark:text-rose-400">
+                      Non-Calc
+                    </span>
+                  </>
+                )}
               </div>
 
               {totalCartMarks === targetMarks ? (
-                <span className="inline-flex items-center gap-1 text-[10px] font-semibold px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 border border-emerald-500/25">
-                  <Check className="w-3 h-3" />
-                  Target Met
+                <span className="text-[11px] font-semibold text-emerald-700 dark:text-emerald-400 shrink-0">
+                  Target met
                 </span>
               ) : totalCartMarks > targetMarks ? (
-                <span className="inline-flex items-center gap-1 text-[10px] font-semibold px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-700 dark:text-amber-400 border border-amber-500/25 font-mono tabular-nums">
-                  +{totalCartMarks - targetMarks}m over target
+                <span className="text-[11px] font-mono font-medium text-amber-700 dark:text-amber-400 shrink-0">
+                  +{totalCartMarks - targetMarks}m over
                 </span>
-              ) : (
-                <span className="text-[10px] font-mono tabular-nums font-medium text-[var(--ink-muted)]">
-                  {targetMarks - totalCartMarks}m needed
-                </span>
-              )}
+              ) : null}
             </div>
 
-            {/* Visual Progress Bar */}
-            <div className="w-full h-1.5 rounded-full bg-[var(--bg-subtle)] overflow-hidden">
+            {/* Slim Progress Bar */}
+            <div
+              className="w-full h-1 rounded-full bg-[var(--bg-subtle)] overflow-hidden"
+              role="progressbar"
+              aria-label="Target marks progress"
+              aria-valuenow={totalCartMarks}
+              aria-valuemin={0}
+              aria-valuemax={targetMarks}
+            >
               <div
                 className={`h-full transition-all duration-300 rounded-full ${
                   totalCartMarks === targetMarks
@@ -2235,133 +2257,86 @@ export const TestMakerPage: React.FC<TestMakerPageProps> = ({
               />
             </div>
 
-            {/* Target Mark Pills: [ 20m Quiz | 40m Homework | 50m Test ] + Custom */}
-            <div className="flex items-center gap-1 pt-1">
-              {TARGET_PRESETS.map((pill) => {
-                const isSelected = targetMarks === pill.marks && !isCustomTargetOpen;
-                return (
-                  <button
-                    key={pill.marks}
-                    type="button"
-                    onClick={() => {
-                      setTargetMarks(pill.marks);
-                      setIsCustomTargetOpen(false);
-                    }}
-                    className={`flex-1 py-1 px-1 rounded-lg text-center transition-colors border text-[11px] font-semibold ${
-                      isSelected
-                        ? 'bg-[var(--action-primary-bg)] text-[var(--action-primary-fg)] font-semibold border-[var(--action-primary-bg)]'
-                        : 'bg-[var(--bg-surface)] text-[var(--ink-secondary)] border-[var(--border-hairline)] hover:border-[var(--border-strong)] hover:text-[var(--ink-primary)]'
-                    }`}
-                  >
-                    <span className="font-mono tabular-nums">{pill.label}</span>
-                    <span
-                      className={`text-[8.5px] font-normal block -mt-0.5 truncate ${
-                        isSelected ? 'opacity-75' : 'text-[var(--ink-muted)]'
+            {/* Single-Line Target Marks Selector */}
+            <div className="flex items-center justify-between gap-1.5 pt-0.5">
+              <span className="text-[11px] text-[var(--ink-muted)] shrink-0">Target</span>
+              <div className="flex items-center gap-1">
+                {TARGET_PRESETS.map((pill) => {
+                  const isSelected = targetMarks === pill.marks && !isCustomTargetOpen;
+                  return (
+                    <button
+                      key={pill.marks}
+                      type="button"
+                      onClick={() => {
+                        setTargetMarks(pill.marks);
+                        setIsCustomTargetOpen(false);
+                      }}
+                      title={`${pill.label} (${pill.desc})`}
+                      className={`h-6 px-2 rounded text-[11px] font-mono tabular-nums transition-colors ${
+                        isSelected
+                          ? 'bg-[var(--action-primary-bg)] text-[var(--action-primary-fg)] font-semibold'
+                          : 'text-[var(--ink-secondary)] hover:bg-[var(--bg-inset)] hover:text-[var(--ink-primary)] font-medium'
                       }`}
                     >
-                      {pill.desc}
-                    </span>
-                  </button>
-                );
-              })}
+                      {pill.label}
+                    </button>
+                  );
+                })}
 
-              {/* Custom Target Input */}
-              {isCustomTargetOpen ? (
-                <div className="flex items-center gap-1 w-16 shrink-0">
+                {isCustomTargetOpen ? (
                   <input
                     type="number"
                     min={5}
                     max={200}
+                    aria-label="Custom target marks"
                     value={customTargetInput}
                     onChange={(e) => {
                       setCustomTargetInput(e.target.value);
                       const val = parseInt(e.target.value, 10);
                       if (!isNaN(val) && val > 0) setTargetMarks(val);
                     }}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' || e.key === 'Escape') {
+                        setIsCustomTargetOpen(false);
+                      }
+                    }}
                     onBlur={() => {
                       if (!targetMarks || targetMarks <= 0) {
                         setTargetMarks(40);
                         setCustomTargetInput('40');
                       }
+                      setIsCustomTargetOpen(false);
                     }}
                     autoFocus
-                    className="w-full h-7 px-1 text-center text-xs font-mono tabular-nums font-bold bg-[var(--bg-surface)] border border-[var(--subject-accent)] rounded-lg text-[var(--ink-primary)] focus:outline-none"
+                    className="w-14 h-6 px-1.5 text-center text-[11px] font-mono tabular-nums font-semibold bg-[var(--bg-inset)] border border-[var(--subject-accent)] rounded text-[var(--ink-primary)] focus:outline-none"
                   />
-                  <span className="text-[10px] text-[var(--ink-muted)] font-mono">m</span>
-                </div>
-              ) : (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setIsCustomTargetOpen(true);
-                    setCustomTargetInput(String(targetMarks));
-                  }}
-                  className={`px-2 py-1 rounded-lg text-center transition-colors border text-[11px] font-semibold shrink-0 ${
-                    targetMarks !== 20 && targetMarks !== 40 && targetMarks !== 50
-                      ? 'bg-[var(--action-primary-bg)] text-[var(--action-primary-fg)] font-semibold border-[var(--action-primary-bg)]'
-                      : 'bg-[var(--bg-surface)] text-[var(--ink-secondary)] border-[var(--border-hairline)] hover:border-[var(--border-strong)] hover:text-[var(--ink-primary)]'
-                  }`}
-                >
-                  <span className="font-mono tabular-nums">
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setIsCustomTargetOpen(true);
+                      setCustomTargetInput(String(targetMarks));
+                    }}
+                    className={`h-6 px-2 rounded text-[11px] font-mono tabular-nums transition-colors ${
+                      targetMarks !== 20 && targetMarks !== 40 && targetMarks !== 50
+                        ? 'bg-[var(--action-primary-bg)] text-[var(--action-primary-fg)] font-semibold'
+                        : 'text-[var(--ink-muted)] hover:bg-[var(--bg-inset)] hover:text-[var(--ink-primary)] font-medium'
+                    }`}
+                  >
                     {targetMarks !== 20 && targetMarks !== 40 && targetMarks !== 50
                       ? `${targetMarks}m`
                       : 'Custom'}
-                  </span>
-                  <span
-                    className={`text-[8.5px] font-normal block -mt-0.5 ${
-                      targetMarks !== 20 && targetMarks !== 40 && targetMarks !== 50
-                        ? 'opacity-75'
-                        : 'text-[var(--ink-muted)]'
-                    }`}
-                  >
-                    Edit
-                  </span>
-                </button>
-              )}
-            </div>
-
-            {/* Mini Telemetry Strip */}
-            <div className="grid grid-cols-3 pt-1.5 border-t border-[var(--border-hairline)] text-center">
-              <div>
-                <span className="text-[9px] uppercase font-semibold text-[var(--ink-muted)] block">Questions</span>
-                <span className="text-xs font-bold font-mono tabular-nums text-[var(--ink-primary)]">
-                  {cartQuestions.length}
-                </span>
-              </div>
-              <div>
-                <span className="text-[9px] uppercase font-semibold text-[var(--ink-muted)] block">Est. Time</span>
-                <span className="text-xs font-bold font-mono tabular-nums text-[var(--ink-primary)]">
-                  {formatDuration(targetTimeMinutes)}
-                </span>
-              </div>
-              <div>
-                <span className="text-[9px] uppercase font-semibold text-[var(--ink-muted)] block">Calculator</span>
-                <span
-                  className={`text-xs font-semibold inline-flex items-center justify-center gap-1 ${
-                    cartHasNonCalc ? 'text-rose-600 dark:text-rose-400' : 'text-emerald-700 dark:text-emerald-400'
-                  }`}
-                >
-                  {cartHasNonCalc ? (
-                    <>
-                      <Ban className="w-3 h-3" />
-                      <span>Non-Calc</span>
-                    </>
-                  ) : (
-                    <>
-                      <Calculator className="w-3 h-3" />
-                      <span>Permitted</span>
-                    </>
-                  )}
-                </span>
+                  </button>
+                )}
               </div>
             </div>
           </div>
 
-          {/* Topic Coverage Summary Bar & Distribution Chips */}
+          {/* Subtle Topic Breakdown Bar (only when cart has questions) */}
           {topicDistribution.length > 0 && (
-            <div className="space-y-1.5">
+            <div className="space-y-1">
               <div
-                className="flex h-1.5 w-full rounded-full overflow-hidden bg-[var(--bg-subtle)] gap-px"
+                className="flex h-1 w-full rounded-full overflow-hidden bg-[var(--bg-subtle)] gap-px"
                 aria-label="Topic coverage breakdown"
               >
                 {topicDistribution.map((t, idx) => {
@@ -2379,34 +2354,151 @@ export const TestMakerPage: React.FC<TestMakerPageProps> = ({
                   );
                 })}
               </div>
-              <div className="flex flex-wrap gap-1">
-                {topicDistribution.map((t) => (
-                  <span
-                    key={t.name}
-                    className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-[var(--bg-inset)] border border-[var(--border-hairline)] text-[9px] text-[var(--ink-secondary)] max-w-full"
-                    title={`${t.name}: ${t.marks} marks (${t.percent}%)`}
-                  >
-                    <span className="truncate max-w-[140px]">{t.name}</span>
-                    <span className="font-mono tabular-nums font-bold text-[var(--ink-muted)] shrink-0">{t.percent}%</span>
-                  </span>
-                ))}
+              <p className="text-[10px] text-[var(--ink-muted)] truncate tabular-nums">
+                {topicDistribution.map((t) => `${t.name} ${t.percent}%`).join(' · ')}
+              </p>
+            </div>
+          )}
+
+          {/* 2-Button Builder Row: Auto-Generate + Presets */}
+          <div className="grid grid-cols-2 gap-1.5 pt-0.5">
+            <button
+              type="button"
+              onClick={() => setIsSmartGenerateOpen(!isSmartGenerateOpen)}
+              className={`h-8 px-2.5 rounded-md border text-xs font-medium flex items-center justify-center gap-1.5 transition-colors ${
+                isSmartGenerateOpen
+                  ? 'bg-[var(--bg-inset)] border-[var(--border-strong)] text-[var(--ink-primary)] font-semibold'
+                  : 'bg-[var(--bg-surface)] hover:bg-[var(--bg-inset)] border-[var(--border-hairline)] text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]'
+              }`}
+            >
+              <Zap className="w-3.5 h-3.5 shrink-0 text-[var(--subject-accent)]" />
+              <span>Auto-Generate</span>
+              <ChevronDown
+                className={`w-3 h-3 text-[var(--ink-muted)] transition-transform ${
+                  isSmartGenerateOpen ? 'rotate-180' : ''
+                }`}
+              />
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setIsPresetsModalOpen(true)}
+              className="h-8 px-2.5 rounded-md bg-[var(--bg-surface)] hover:bg-[var(--bg-inset)] border border-[var(--border-hairline)] text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] font-medium text-xs flex items-center justify-center gap-1.5 transition-colors"
+            >
+              <Award className="w-3.5 h-3.5 shrink-0 text-[var(--subject-accent)]" />
+              <span>Presets</span>
+            </button>
+          </div>
+
+          {/* Inline Collapsible Auto-Generate Panel */}
+          {isSmartGenerateOpen && (
+            <div className="pt-2.5 border-t border-[var(--border-hairline)] space-y-2.5">
+              {!isMath && !isCS && (
+                <div>
+                  <div className="text-[11px] text-[var(--ink-muted)] font-medium mb-1">
+                    Structure
+                  </div>
+                  <div className="grid grid-cols-3 gap-1 bg-[var(--bg-inset)] p-0.5 rounded-md border border-[var(--border-hairline)]">
+                    {(
+                      [
+                        { id: 'authentic', label: 'Authentic' },
+                        { id: 'theory_only', label: 'Theory' },
+                        { id: 'mcq_sprint', label: 'MCQ' },
+                      ] as const
+                    ).map((struct) => (
+                      <button
+                        key={struct.id}
+                        type="button"
+                        onClick={() => setExamStructure(struct.id)}
+                        className={`py-1 px-1 text-[11px] rounded text-center font-medium transition-colors ${
+                          examStructure === struct.id
+                            ? 'bg-[var(--action-primary-bg)] text-[var(--action-primary-fg)] font-semibold'
+                            : 'text-[var(--ink-muted)] hover:text-[var(--ink-primary)]'
+                        }`}
+                      >
+                        {struct.label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              <div>
+                <div className="text-[11px] text-[var(--ink-muted)] font-medium mb-1">
+                  Selection
+                </div>
+                <div className="grid grid-cols-3 gap-1 bg-[var(--bg-inset)] p-0.5 rounded-md border border-[var(--border-hairline)]">
+                  {(
+                    [
+                      { id: 'balanced', label: 'Balanced' },
+                      { id: 'review_first', label: 'Review' },
+                      { id: 'unattempted_only', label: 'New Only' },
+                    ] as const
+                  ).map((m) => (
+                    <button
+                      key={m.id}
+                      type="button"
+                      onClick={() => setGenerateMode(m.id)}
+                      className={`py-1 px-1 text-[11px] rounded text-center font-medium transition-colors ${
+                        generateMode === m.id
+                          ? 'bg-[var(--action-primary-bg)] text-[var(--action-primary-fg)] font-semibold'
+                          : 'text-[var(--ink-muted)] hover:text-[var(--ink-primary)]'
+                      }`}
+                    >
+                      {m.label}
+                    </button>
+                  ))}
+                </div>
               </div>
+
+              <div className="flex items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={
+                    totalCartMarks < targetMarks && totalCartMarks > 0
+                      ? handleFillRemaining
+                      : handleSmartGenerate
+                  }
+                  className="flex-1 h-8 px-3 rounded-md bg-[var(--action-primary-bg)] hover:bg-[var(--action-primary-hover)] text-[var(--action-primary-fg)] font-semibold text-xs flex items-center justify-center gap-1.5 transition-colors"
+                >
+                  <Zap className="w-3.5 h-3.5" />
+                  <span>
+                    {totalCartMarks < targetMarks && totalCartMarks > 0
+                      ? `Fill Remaining (${targetMarks - totalCartMarks}m)`
+                      : `Generate (${targetMarks}m)`}
+                  </span>
+                </button>
+                {cartQuestions.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={handleSmartGenerate}
+                    title="Regenerate paper"
+                    className="h-8 w-8 rounded-md border border-[var(--border-hairline)] bg-[var(--bg-surface)] hover:bg-[var(--bg-inset)] text-[var(--ink-secondary)] flex items-center justify-center transition-colors shrink-0"
+                  >
+                    <Shuffle className="w-3.5 h-3.5" />
+                  </button>
+                )}
+              </div>
+
+              {lastGeneratedInfo && (
+                <p className="text-[11px] text-center font-mono tabular-nums text-[var(--ink-muted)]">
+                  Generated {lastGeneratedInfo}
+                </p>
+              )}
             </div>
           )}
         </div>
 
-        {/* Selected Questions List: Pinned Right Below The Meter */}
-        <div className="shrink-0 xl:flex-1 xl:min-h-0 overflow-visible xl:overflow-y-auto p-2.5 space-y-1.5 bg-[var(--bg-paper)]">
+        {/* Zone 2: Spacious Selected Questions List */}
+        <div className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden p-2 space-y-1 bg-[var(--bg-paper)]">
           {cartQuestions.length === 0 ? (
-            <div className="h-full flex flex-col items-center justify-center text-center p-5 text-[var(--ink-muted)]">
-              <FileText className="w-7 h-7 text-[var(--ink-caption)] mb-2" />
-              <p className="text-xs font-semibold text-[var(--ink-secondary)]">
-                Your Quiz Cart is Empty
+            <div className="h-full flex flex-col items-center justify-center text-center px-6 py-8 text-[var(--ink-muted)]">
+              <FileText className="w-6 h-6 text-[var(--ink-caption)] mb-2" />
+              <p className="text-xs font-medium text-[var(--ink-secondary)]">
+                No questions yet
               </p>
-              <p className="text-[11px] text-[var(--ink-muted)] mt-1 max-w-[14rem]">
-                1. Select subtopics on the left
-                <br />
-                2. Click &quot;+ Add&quot; on questions or use &quot;Fill Remaining&quot; below
+              <p className="text-[11px] text-[var(--ink-muted)] mt-1 leading-relaxed">
+                Add questions from the list or use Auto-Generate above.
               </p>
             </div>
           ) : (
@@ -2419,8 +2511,8 @@ export const TestMakerPage: React.FC<TestMakerPageProps> = ({
                 dragOverIndex === idx && draggedIndex !== null && draggedIndex !== idx;
               const dropIndicatorClass = isDropTarget
                 ? draggedIndex < idx
-                  ? 'border-b-2 border-b-[var(--subject-accent)] ring-1 ring-[var(--subject-border)]'
-                  : 'border-t-2 border-t-[var(--subject-accent)] ring-1 ring-[var(--subject-border)]'
+                  ? 'border-b-2 border-b-[var(--subject-accent)]'
+                  : 'border-t-2 border-t-[var(--subject-accent)]'
                 : '';
               const meta = getCambridgeMetadata(q);
               const qNum = formatQuestionNumber(q);
@@ -2436,76 +2528,73 @@ export const TestMakerPage: React.FC<TestMakerPageProps> = ({
                   onDragEnd={handleDragEnd}
                   onClick={() => {
                     setPreviewQuestionId(q.id);
-                    if (window.innerWidth < 1024) {
+                    if (window.innerWidth < 1280) {
                       setMobileTab('preview');
-                      setIsCartDrawerOpen(false);
-                    } else if (window.innerWidth < 1280) {
                       setIsCartDrawerOpen(false);
                     }
                   }}
                   style={isPreviewed && !isDragging ? { borderLeftColor: 'var(--subject-accent)' } : undefined}
-                  className={`p-2 rounded-lg border flex items-center justify-between gap-2 transition-colors cursor-pointer select-none ${
+                  className={`group px-2 py-2 rounded-lg border-y border-r border-l-[3px] flex items-center justify-between gap-2 transition-colors cursor-pointer select-none ${
                     isDragging
                       ? 'opacity-50 border-dashed border-[var(--subject-accent)] bg-[var(--subject-bg)]'
                       : isPreviewed
-                      ? 'bg-[var(--subject-bg)] border-[var(--subject-border)] border-l-[3px]'
-                      : 'bg-[var(--bg-surface)] hover:bg-[var(--bg-inset)] border-[var(--border-hairline)] hover:border-[var(--border-strong)]'
+                      ? 'bg-[var(--subject-bg)] border-y-[var(--subject-border)] border-r-[var(--subject-border)]'
+                      : 'bg-[var(--bg-surface)] hover:bg-[var(--bg-inset)] border-y-[var(--border-hairline)] border-r-[var(--border-hairline)] border-l-transparent'
                   } ${dropIndicatorClass}`}
                 >
-                  <div className="flex items-center gap-1.5 min-w-0 flex-1 overflow-hidden">
+                  <div className="flex items-center gap-2 min-w-0 flex-1 overflow-hidden">
                     <span
-                      title="Drag to reorder question"
-                      className="text-[var(--ink-caption)] hover:text-[var(--ink-secondary)] cursor-grab active:cursor-grabbing shrink-0 flex items-center"
+                      title="Drag to reorder"
+                      className="text-[var(--ink-caption)] hover:text-[var(--ink-secondary)] cursor-grab active:cursor-grabbing shrink-0"
                     >
                       <GripVertical className="w-3.5 h-3.5" />
                     </span>
-                    <span className="w-5 h-5 rounded-md bg-[var(--bg-inset)] border border-[var(--border-hairline)] flex items-center justify-center font-mono tabular-nums font-bold text-[10px] text-[var(--ink-secondary)] shrink-0">
-                      {idx + 1}
+                    <span className="font-mono tabular-nums text-[11px] font-medium text-[var(--ink-muted)] w-4 text-right shrink-0">
+                      {idx + 1}.
                     </span>
                     <div className="min-w-0 flex-1">
-                      <div className="flex items-center gap-1.5 flex-wrap">
+                      <div className="flex items-center gap-1.5 min-w-0">
                         <span className="font-mono tabular-nums font-bold text-xs text-[var(--subject-accent)] shrink-0">
                           Q{qNum}
                         </span>
-                        <span className="font-mono tabular-nums text-[10px] font-semibold px-1.5 py-0.5 rounded bg-[var(--bg-inset)] text-[var(--ink-secondary)] border border-[var(--border-hairline)] shrink-0">
+                        <span aria-hidden="true" className="text-[var(--border-strong)]">&middot;</span>
+                        <span className="font-mono tabular-nums text-[11px] font-medium text-[var(--ink-secondary)] shrink-0">
                           {q.marks ?? q.total_marks ?? 1}m
                         </span>
-                        {meta.isNonCalc && (
-                          <span className="text-[9px] font-semibold px-1.5 py-0.5 rounded bg-rose-50 text-rose-700 border border-rose-200 dark:bg-rose-500/20 dark:text-rose-300 dark:border-rose-500/30 shrink-0">
-                            Non-Calc
-                          </span>
-                        )}
-                      </div>
-                      <div className="flex items-center gap-1 text-[10px] tabular-nums text-[var(--ink-muted)] mt-0.5 truncate">
-                        <span className="font-mono font-semibold text-[var(--ink-secondary)]">
-                          {meta.paperLabel}
-                        </span>
-                        {meta.seriesTag && (
+                        {isMath && meta.isNonCalc && (
                           <>
-                            <span className="text-[var(--ink-caption)]">·</span>
-                            <span className="font-mono">{meta.seriesTag}</span>
+                            <span aria-hidden="true" className="text-[var(--border-strong)]">&middot;</span>
+                            <span className="text-[11px] font-medium text-rose-700 dark:text-rose-400 truncate">
+                              Non-Calc
+                            </span>
                           </>
-                        )}
-                        {meta.year && meta.seriesTag !== String(meta.year) && (
-                          <span className="text-[var(--ink-caption)]">({meta.year})</span>
                         )}
                       </div>
                       <p
-                        className="text-[10px] text-[var(--ink-muted)] truncate mt-0.5"
+                        className="text-[10.5px] text-[var(--ink-secondary)] truncate mt-0.5"
                         title={q.subtopic || q.topic}
                       >
                         {q.subtopic || q.topic}
                       </p>
+                      <p className="text-[10px] text-[var(--ink-muted)] truncate tabular-nums">
+                        <span className="font-mono">{meta.paperLabel}</span>
+                        {meta.seriesTag && <> &middot; <span className="font-mono">{meta.seriesTag}</span></>}
+                        {meta.year && meta.seriesTag !== String(meta.year) && <> ({meta.year})</>}
+                      </p>
                     </div>
                   </div>
 
-                  <div className="flex items-center gap-1 shrink-0" onClick={(e) => e.stopPropagation()}>
+                  <div
+                    className="flex items-center gap-0.5 shrink-0 opacity-70 group-hover:opacity-100 transition-opacity"
+                    onClick={(e) => e.stopPropagation()}
+                  >
                     <button
                       type="button"
                       disabled={isFirst}
                       onClick={() => handleMoveUp(idx)}
-                      title="Move Question Up"
-                      className="p-1 rounded hover:bg-[var(--bg-inset)] text-[var(--ink-muted)] hover:text-[var(--ink-primary)] disabled:opacity-20 transition-colors"
+                      aria-label="Move question up"
+                      title="Move up"
+                      className="p-1 rounded hover:bg-[var(--bg-inset)] text-[var(--ink-muted)] hover:text-[var(--ink-primary)] disabled:opacity-25 disabled:pointer-events-none"
                     >
                       <ArrowUp className="w-3 h-3" />
                     </button>
@@ -2513,16 +2602,18 @@ export const TestMakerPage: React.FC<TestMakerPageProps> = ({
                       type="button"
                       disabled={isLast}
                       onClick={() => handleMoveDown(idx)}
-                      title="Move Question Down"
-                      className="p-1 rounded hover:bg-[var(--bg-inset)] text-[var(--ink-muted)] hover:text-[var(--ink-primary)] disabled:opacity-20 transition-colors"
+                      aria-label="Move question down"
+                      title="Move down"
+                      className="p-1 rounded hover:bg-[var(--bg-inset)] text-[var(--ink-muted)] hover:text-[var(--ink-primary)] disabled:opacity-25 disabled:pointer-events-none"
                     >
                       <ArrowDown className="w-3 h-3" />
                     </button>
                     <button
                       type="button"
                       onClick={() => onRemoveFromCart(q.id)}
-                      title="Remove from Cart"
-                      className="p-1 rounded hover:bg-rose-500/15 text-[var(--ink-muted)] hover:text-rose-600 dark:hover:text-rose-400 transition-colors ml-0.5"
+                      aria-label="Remove question"
+                      title="Remove"
+                      className="p-1 rounded hover:bg-rose-500/15 text-[var(--ink-muted)] hover:text-rose-600 dark:hover:text-rose-400"
                     >
                       <Trash2 className="w-3 h-3" />
                     </button>
@@ -2533,202 +2624,90 @@ export const TestMakerPage: React.FC<TestMakerPageProps> = ({
           )}
         </div>
 
-        {/* Collapsible "Fill Remaining" Sampler & Presets Modal Trigger */}
-        <div className="p-2.5 border-t border-[var(--border-hairline)] bg-[var(--bg-inset)] space-y-2 shrink-0">
-          {/* Fill Remaining / Auto-Generate Quiz Drawer */}
-          <div className="rounded-xl bg-[var(--bg-surface)] p-2.5 border border-[var(--border-hairline)] space-y-2">
-            <div className="flex items-center justify-between">
-              <button
-                type="button"
-                onClick={totalCartMarks < targetMarks && totalCartMarks > 0 ? handleFillRemaining : handleSmartGenerate}
-                className="flex-1 py-1.5 px-3 rounded-lg bg-[var(--action-primary-bg)] hover:bg-[var(--action-primary-hover)] text-[var(--action-primary-fg)] font-semibold text-xs flex items-center justify-center gap-1.5 active:scale-[0.98] transition-colors"
-              >
-                {totalCartMarks < targetMarks && totalCartMarks > 0 ? (
-                  <>
-                    <Sparkles className="w-3.5 h-3.5" />
-                    <span>Fill Remaining ({targetMarks - totalCartMarks} marks)</span>
-                  </>
-                ) : (
-                  <>
-                    <Zap className="w-3.5 h-3.5" />
-                    <span>Auto-Generate ({targetMarks} marks)</span>
-                  </>
-                )}
-              </button>
-
-              <button
-                type="button"
-                onClick={() => setIsSmartGenerateOpen(!isSmartGenerateOpen)}
-                title="Configure sampler settings"
-                className="ml-1.5 p-1.5 rounded-lg hover:bg-[var(--bg-inset)] text-[var(--ink-muted)] hover:text-[var(--ink-primary)] transition-colors"
-              >
+        {/* Zone 3: Compact Footer with Collapsible PDF Options */}
+        <div className="px-3.5 py-3 pb-24 sm:pb-8 xl:pb-3 border-t border-[var(--border-hairline)] bg-[var(--bg-surface)] space-y-2 shrink-0">
+          {/* Collapsible PDF Options Disclosure */}
+          <div>
+            <button
+              type="button"
+              onClick={() => setIsExportOptionsOpen((prev) => !prev)}
+              className="w-full flex items-center justify-between py-1 text-[11px] text-[var(--ink-muted)] hover:text-[var(--ink-primary)] transition-colors"
+            >
+              <span className="font-medium">PDF options</span>
+              <span className="inline-flex items-center gap-1 font-mono text-[10.5px]">
+                <span>
+                  {includeFormalHeader
+                    ? 'Exam cover'
+                    : includeHeaderFooter
+                    ? 'Worksheet'
+                    : 'Pure questions'}
+                </span>
                 <ChevronDown
-                  className={`w-3.5 h-3.5 transition-transform duration-200 ${
-                    isSmartGenerateOpen ? 'rotate-180' : ''
-                  }`}
+                  className={`w-3 h-3 transition-transform ${isExportOptionsOpen ? 'rotate-180' : ''}`}
                 />
-              </button>
-            </div>
+              </span>
+            </button>
 
-            {lastGeneratedInfo && (
-              <div className="text-[10px] text-center font-mono text-emerald-700 dark:text-emerald-400 font-semibold">
-                {lastGeneratedInfo}
+            {isExportOptionsOpen && (
+              <div className="mt-1.5 pt-2 pb-1 border-t border-[var(--border-hairline)] space-y-1.5">
+                <label className="flex items-center gap-2 cursor-pointer text-[11px] text-[var(--ink-secondary)]">
+                  <input
+                    type="checkbox"
+                    checked={includeHeaderFooter}
+                    onChange={(e) => setIncludeHeaderFooter(e.target.checked)}
+                    className="w-3.5 h-3.5 rounded accent-slate-900 dark:accent-white shrink-0"
+                  />
+                  <span>Header &amp; page footer</span>
+                </label>
+
+                <label className="flex items-center gap-2 cursor-pointer text-[11px] text-[var(--ink-secondary)]">
+                  <input
+                    type="checkbox"
+                    checked={includeFormalHeader}
+                    onChange={(e) => setIncludeFormalHeader(e.target.checked)}
+                    className="w-3.5 h-3.5 rounded accent-slate-900 dark:accent-white shrink-0"
+                  />
+                  <span>Formal cover page</span>
+                </label>
+
+                <label className="flex items-center gap-2 cursor-pointer text-[11px] text-[var(--ink-secondary)]">
+                  <input
+                    type="checkbox"
+                    checked={includeSourceTags}
+                    onChange={(e) => setIncludeSourceTags(e.target.checked)}
+                    className="w-3.5 h-3.5 rounded accent-slate-900 dark:accent-white shrink-0"
+                  />
+                  <span>Question source tags</span>
+                </label>
               </div>
             )}
-
-            {/* Sampler Configuration Options */}
-            {isSmartGenerateOpen && (
-              <div className="pt-2 border-t border-[var(--border-hairline)] space-y-2 text-xs">
-                {/* Selection Mode */}
-                <div>
-                  <div className="text-[10px] text-[var(--ink-muted)] font-medium mb-1">
-                    Selection Mode
-                  </div>
-                  <div className="grid grid-cols-3 gap-1">
-                    {(
-                      [
-                        { id: 'balanced', label: 'Balanced' },
-                        { id: 'review_first', label: 'Review' },
-                        { id: 'unattempted_only', label: 'New Only' },
-                      ] as const
-                    ).map((m) => (
-                      <button
-                        key={m.id}
-                        type="button"
-                        onClick={() => setGenerateMode(m.id)}
-                        className={`py-1 px-1 text-[10px] rounded text-center font-medium transition-colors border ${
-                          generateMode === m.id
-                            ? 'bg-[var(--action-primary-bg)] text-[var(--action-primary-fg)] font-semibold border-[var(--action-primary-bg)]'
-                            : 'bg-[var(--bg-inset)] text-[var(--ink-secondary)] border-[var(--border-hairline)] hover:text-[var(--ink-primary)]'
-                        }`}
-                      >
-                        {m.label}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-
-                {/* Exam Structure (Sciences) */}
-                {!isMath && (
-                  <div>
-                    <div className="text-[10px] text-[var(--ink-muted)] font-medium mb-1">
-                      Paper Composition
-                    </div>
-                    <div className="grid grid-cols-3 gap-1">
-                      {(
-                        [
-                          { id: 'authentic', label: 'Authentic Mix' },
-                          { id: 'theory_only', label: 'Theory Only' },
-                          { id: 'mcq_sprint', label: 'MCQ Sprint' },
-                        ] as const
-                      ).map((struct) => (
-                        <button
-                          key={struct.id}
-                          type="button"
-                          onClick={() => setExamStructure(struct.id)}
-                          className={`py-1 px-1 text-[10px] rounded text-center font-medium transition-colors border ${
-                            examStructure === struct.id
-                              ? 'bg-[var(--action-primary-bg)] text-[var(--action-primary-fg)] font-semibold border-[var(--action-primary-bg)]'
-                              : 'bg-[var(--bg-inset)] text-[var(--ink-secondary)] border-[var(--border-hairline)] hover:text-[var(--ink-primary)]'
-                          }`}
-                        >
-                          {struct.label}
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-                )}
-              </div>
-            )}
-          </div>
-
-          {/* Official Cambridge Presets Modal Trigger */}
-          <button
-            type="button"
-            onClick={() => setIsPresetsModalOpen(true)}
-            className="w-full py-1.5 px-3 rounded-lg bg-[var(--bg-surface)] hover:bg-[var(--bg-subtle)] border border-[var(--border-hairline)] hover:border-[var(--border-strong)] text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] font-semibold text-xs flex items-center justify-between transition-colors"
-          >
-            <div className="flex items-center gap-1.5">
-              <Award className="w-3.5 h-3.5 text-[var(--subject-accent)]" />
-              <span>Paper Presets</span>
-            </div>
-            <span className="inline-flex items-center gap-0.5 text-[10px] font-mono font-medium px-1.5 py-0.2 rounded-full bg-[var(--bg-inset)] border border-[var(--border-hairline)] text-[var(--ink-muted)]">
-              <span>Full Papers</span>
-              <ChevronRight className="w-3 h-3" />
-            </span>
-          </button>
-        </div>
-
-        {/* Action Bar: Sit Exam, PDF Export Options & Buttons */}
-        <div className="p-3 pb-28 sm:pb-12 xl:pb-3 border-t border-[var(--border-hairline)] bg-[var(--bg-surface)] space-y-2 shrink-0">
-          {/* Primary Action 1: In-Browser Exam Sitting Mode */}
-          <button
-            type="button"
-            disabled={cartQuestions.length === 0}
-            onClick={() => setIsSittingModalOpen(true)}
-            className="w-full flex items-center justify-center gap-2 px-3 py-2 rounded-lg bg-emerald-700 hover:bg-emerald-800 dark:bg-emerald-600 dark:hover:bg-emerald-500 text-white font-semibold text-xs active:scale-[0.99] transition-colors disabled:opacity-40 disabled:pointer-events-none"
-          >
-            <PlayCircle className="w-4 h-4 text-white" />
-            <span>Sit Mock Exam In-Browser ({formatDuration(targetTimeMinutes)})</span>
-          </button>
-
-          {/* Export Options Box */}
-          <div className="p-2 rounded-xl bg-[var(--bg-inset)] border border-[var(--border-hairline)] space-y-1 text-xs">
-            <div className="flex items-center justify-between pb-1 border-b border-[var(--border-hairline)]">
-              <span className="text-[9.5px] font-bold text-[var(--ink-muted)] uppercase tracking-wider">
-                Cambridge PDF Export
-              </span>
-              <span className="text-[9px] font-mono font-semibold px-1.5 py-0.2 rounded border bg-[var(--subject-bg)] text-[var(--subject-accent)] border-[var(--subject-border)]">
-                CAIE Style
-              </span>
-            </div>
-
-            <label className="flex items-center gap-1.5 cursor-pointer text-[10.5px] text-[var(--ink-secondary)]">
-              <input
-                type="checkbox"
-                checked={includeFormalHeader}
-                onChange={(e) => setIncludeFormalHeader(e.target.checked)}
-                className="w-3.5 h-3.5 rounded accent-[var(--subject-accent)]"
-              />
-              <span>Include Cambridge Cover Page</span>
-            </label>
-
-            <label className="flex items-center gap-1.5 cursor-pointer text-[10.5px] text-[var(--ink-secondary)]">
-              <input
-                type="checkbox"
-                checked={includeSourceTags}
-                onChange={(e) => setIncludeSourceTags(e.target.checked)}
-                className="w-3.5 h-3.5 rounded accent-[var(--subject-accent)]"
-              />
-              <span>Include Question Origin Citation (e.g. 0580/22 · s25 Q04)</span>
-            </label>
-
-            <label className="flex items-center gap-1.5 cursor-pointer text-[10.5px] text-[var(--ink-secondary)]">
-              <input
-                type="checkbox"
-                checked={includeHeaderFooter}
-                onChange={(e) => setIncludeHeaderFooter(e.target.checked)}
-                className="w-3.5 h-3.5 rounded accent-[var(--subject-accent)]"
-              />
-              <span>Include Header, Footer &amp; Page Numbers</span>
-            </label>
           </div>
 
           {exportStatus && (
-            <div className="text-[11px] text-center text-[var(--subject-accent)] font-medium py-0.5 animate-pulse">
+            <div className="text-[11px] text-center text-[var(--subject-accent)] font-medium">
               {exportStatus}
             </div>
           )}
 
-          {/* Action 2 & 3: Export Question Paper & Mark Scheme */}
+          {/* Primary Actions */}
+          <button
+            type="button"
+            disabled={cartQuestions.length === 0}
+            onClick={() => setIsSittingModalOpen(true)}
+            className="w-full flex items-center justify-center gap-2 h-8 px-3 rounded-md bg-emerald-700 hover:bg-emerald-800 dark:bg-emerald-600 dark:hover:bg-emerald-500 text-white font-semibold text-xs transition-colors disabled:opacity-40 disabled:pointer-events-none"
+          >
+            <PlayCircle className="w-3.5 h-3.5 shrink-0" />
+            <span className="truncate">Sit Mock Exam ({formatDuration(targetTimeMinutes)})</span>
+          </button>
+
           <div className="grid grid-cols-2 gap-1.5">
             <button
               type="button"
               disabled={cartQuestions.length === 0 || isExportingQP || isExportingMS}
               onClick={handleExportQP}
-              className="py-2 px-2 rounded-lg bg-[var(--action-primary-bg)] hover:bg-[var(--action-primary-hover)] text-[var(--action-primary-fg)] font-semibold text-xs transition-colors active:scale-[0.99] disabled:opacity-40 disabled:pointer-events-none flex items-center justify-center gap-1.5"
+              className="flex items-center justify-center gap-1.5 h-8 px-2 rounded-md bg-[var(--action-primary-bg)] hover:bg-[var(--action-primary-hover)] text-[var(--action-primary-fg)] font-semibold text-xs transition-colors disabled:opacity-40 disabled:pointer-events-none"
             >
-              <Printer className="w-3.5 h-3.5" />
+              <Printer className="w-3.5 h-3.5 shrink-0" />
               <span>Export QP</span>
             </button>
 
@@ -2736,15 +2715,15 @@ export const TestMakerPage: React.FC<TestMakerPageProps> = ({
               type="button"
               disabled={cartQuestions.length === 0 || isExportingQP || isExportingMS}
               onClick={handleExportMS}
-              className="py-2 px-2 rounded-lg bg-[var(--bg-inset)] hover:bg-[var(--bg-subtle)] text-emerald-700 dark:text-emerald-400 font-semibold text-xs border border-[var(--border-hairline)] hover:border-emerald-500/40 transition-colors active:scale-[0.99] disabled:opacity-40 disabled:pointer-events-none flex items-center justify-center gap-1.5"
+              className="flex items-center justify-center gap-1.5 h-8 px-2 rounded-md bg-[var(--bg-inset)] hover:bg-[var(--bg-subtle)] text-emerald-700 dark:text-emerald-300 font-semibold text-xs border border-[var(--border-hairline)] hover:border-emerald-500/40 transition-colors disabled:opacity-40 disabled:pointer-events-none"
             >
-              <Download className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
+              <Download className="w-3.5 h-3.5 shrink-0" />
               <span>Export MS</span>
             </button>
           </div>
         </div>
-        </div>
       </aside>
+      </div>
 
       {/* Official Cambridge Full Paper Presets Modal */}
       <FullPaperPresetsModal
