@@ -1,5 +1,4 @@
 import React, { useMemo, useState } from 'react';
-import { ArrowRight } from 'lucide-react';
 import { MathFormula } from '../MathFormula';
 import { QUALITATIVE_ANALYSIS_NOTES, QualitativeTestItem } from '../../constants/referenceData';
 
@@ -44,150 +43,44 @@ const formatIonLatex = (formula?: string): string => {
   return map[formula] || String.raw`\text{${formula}}`;
 };
 
-const renderFlameBadge = (ionOrGas: string) => {
-  switch (ionOrGas) {
-    case 'Lithium':
-      return (
-        <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-red-50 dark:bg-red-500/20 text-red-700 dark:text-red-300 border border-red-200 dark:border-red-500/40">
-          <span className="w-2.5 h-2.5 rounded-full bg-red-500" />
-          Red Flame
-        </span>
-      );
-    case 'Sodium':
-      return (
-        <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-yellow-50 dark:bg-yellow-500/20 text-yellow-800 dark:text-yellow-300 border border-yellow-200 dark:border-yellow-500/40">
-          <span className="w-2.5 h-2.5 rounded-full bg-yellow-400" />
-          Yellow Flame
-        </span>
-      );
-    case 'Potassium':
-      return (
-        <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-purple-50 dark:bg-purple-400/20 text-purple-700 dark:text-purple-300 border border-purple-200 dark:border-purple-400/40">
-          <span className="w-2.5 h-2.5 rounded-full bg-purple-500" />
-          Lilac Flame
-        </span>
-      );
-    case 'Calcium':
-      return (
-        <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-orange-50 dark:bg-orange-500/20 text-orange-700 dark:text-orange-300 border border-orange-200 dark:border-orange-500/40">
-          <span className="w-2.5 h-2.5 rounded-full bg-orange-500" />
-          Orange-Red Flame
-        </span>
-      );
-    case 'Barium':
-      return (
-        <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-50 dark:bg-emerald-400/20 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-400/40">
-          <span className="w-2.5 h-2.5 rounded-full bg-emerald-500" />
-          Light Green Flame
-        </span>
-      );
-    case 'Copper(II)':
-      return (
-        <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-teal-50 dark:bg-teal-500/20 text-teal-700 dark:text-teal-300 border border-teal-200 dark:border-teal-500/40">
-          <span className="w-2.5 h-2.5 rounded-full bg-teal-500" />
-          Blue-Green Flame
-        </span>
-      );
-    default:
-      return null;
+const getResultSwatch = (item: QualitativeTestItem): string | null => {
+  if (item.type === 'flame') {
+    switch (item.ionOrGas) {
+      case 'Lithium':
+        return 'bg-red-500';
+      case 'Sodium':
+        return 'bg-yellow-400';
+      case 'Potassium':
+        return 'bg-purple-500';
+      case 'Calcium':
+        return 'bg-orange-500';
+      case 'Barium':
+        return 'bg-emerald-500';
+      case 'Copper(II)':
+        return 'bg-teal-500';
+      default:
+        return null;
+    }
   }
+  const res = item.result.toLowerCase();
+  if (res.includes('red-brown') || res.includes('reddish-brown')) return 'bg-[#8D3B1B]';
+  if (res.includes('light blue')) return 'bg-sky-400';
+  if (res.includes('dark blue')) return 'bg-blue-600';
+  if (res.includes('green ppt') || res.includes('grey-green')) return 'bg-emerald-500';
+  if (res.includes('yellow precipitate')) return 'bg-amber-400';
+  if (res.includes('cream precipitate')) return 'bg-[#F5E6B8] border border-amber-400/60';
+  if (res.includes('white precipitate') || res.includes('white ppt') || res.includes('cloudy white') || res.includes('milky')) {
+    return 'bg-white border border-slate-300';
+  }
+  if (res.includes('purple to colorless')) return 'bg-purple-600';
+  return null;
 };
 
-const renderResultVisualChips = (item: QualitativeTestItem) => {
-  const res = item.result.toLowerCase();
-
-  if (item.type === 'flame') {
-    return renderFlameBadge(item.ionOrGas);
-  }
-
-  const chips: React.ReactNode[] = [];
-
-  if (res.includes('white precipitate') || res.includes('white ppt')) {
-    chips.push(
-      <span key="white-ppt" className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10.5px] font-semibold bg-[var(--bg-surface)] text-[var(--ink-secondary)] border border-[var(--border-hairline)]">
-        <span className="w-2.5 h-2.5 rounded-full bg-white border border-slate-300" />
-        White ppt
-      </span>
-    );
-  }
-
-  if (res.includes('cream precipitate')) {
-    chips.push(
-      <span key="cream-ppt" className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10.5px] font-semibold bg-amber-50 dark:bg-amber-500/10 text-amber-800 dark:text-amber-200 border border-amber-200 dark:border-amber-300/30">
-        <span className="w-2.5 h-2.5 rounded-full bg-[#FFF3D1] border border-amber-300" />
-        Cream ppt
-      </span>
-    );
-  }
-
-  if (res.includes('yellow precipitate')) {
-    chips.push(
-      <span key="yellow-ppt" className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10.5px] font-semibold bg-amber-50 dark:bg-amber-400/15 text-amber-800 dark:text-amber-300 border border-amber-200 dark:border-amber-400/40">
-        <span className="w-2.5 h-2.5 rounded-full bg-amber-400" />
-        Yellow ppt
-      </span>
-    );
-  }
-
-  if (res.includes('light blue ppt')) {
-    chips.push(
-      <span key="light-blue-ppt" className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10.5px] font-semibold bg-sky-50 dark:bg-sky-500/15 text-sky-800 dark:text-sky-300 border border-sky-200 dark:border-sky-400/30">
-        <span className="w-2.5 h-2.5 rounded-full bg-sky-400" />
-        Light blue ppt
-      </span>
-    );
-  }
-
-  if (res.includes('dark blue')) {
-    chips.push(
-      <span key="dark-blue" className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10.5px] font-semibold bg-blue-50 dark:bg-blue-600/20 text-blue-800 dark:text-blue-300 border border-blue-200 dark:border-blue-500/40">
-        <span className="w-2.5 h-2.5 rounded-full bg-blue-600" />
-        Dark blue soln
-      </span>
-    );
-  }
-
-  if (res.includes('green ppt') || res.includes('grey-green ppt')) {
-    chips.push(
-      <span key="green-ppt" className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10.5px] font-semibold bg-emerald-50 dark:bg-emerald-500/15 text-emerald-800 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-400/30">
-        <span className="w-2.5 h-2.5 rounded-full bg-emerald-500" />
-        Green ppt
-      </span>
-    );
-  }
-
-  if (res.includes('red-brown ppt') || res.includes('reddish-brown')) {
-    chips.push(
-      <span key="red-brown-ppt" className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10.5px] font-semibold bg-orange-50 dark:bg-amber-900/30 text-orange-800 dark:text-amber-200 border border-orange-200 dark:border-amber-700/40">
-        <span className="w-2.5 h-2.5 rounded-full bg-[#8D3B1B]" />
-        Red-brown ppt
-      </span>
-    );
-  }
-
-  if (res.includes('purple to colorless')) {
-    chips.push(
-      <span key="purple-colorless" className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10.5px] font-semibold bg-purple-50 dark:bg-purple-500/15 text-purple-800 dark:text-purple-200 border border-purple-200 dark:border-purple-400/30">
-        <span className="w-2 h-2 rounded-full bg-purple-600" />
-        <ArrowRight className="w-2.5 h-2.5 shrink-0" />
-        <span className="w-2 h-2 rounded-full bg-slate-200 border border-slate-300" />
-        Decolorizes
-      </span>
-    );
-  }
-
-  if (res.includes('cloudy white') || res.includes('milky')) {
-    chips.push(
-      <span key="milky-white" className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10.5px] font-semibold bg-[var(--bg-surface)] text-[var(--ink-secondary)] border border-[var(--border-hairline)]">
-        <span className="w-2.5 h-2.5 rounded-full bg-slate-100 border border-slate-300" />
-        Milky / Cloudy
-      </span>
-    );
-  }
-
-  if (chips.length === 0) return null;
-
-  return <div className="flex flex-wrap items-center gap-1.5 pt-0.5">{chips}</div>;
+const CATEGORY_LABEL: Record<QualitativeTestItem['type'], string> = {
+  anion: 'Anion',
+  cation: 'Cation',
+  gas: 'Gas',
+  flame: 'Flame test',
 };
 
 export const ChemistryReference: React.FC<ChemistryReferenceProps> = ({ searchQuery = '' }) => {
@@ -213,7 +106,7 @@ export const ChemistryReference: React.FC<ChemistryReferenceProps> = ({ searchQu
   }, [qualitativeFilter, query]);
 
   const categories: { key: QualitativeCategory; label: string }[] = [
-    { key: 'all', label: 'All Tests' },
+    { key: 'all', label: 'All' },
     { key: 'anion', label: 'Anions' },
     { key: 'cation', label: 'Cations' },
     { key: 'gas', label: 'Gases' },
@@ -222,80 +115,81 @@ export const ChemistryReference: React.FC<ChemistryReferenceProps> = ({ searchQu
 
   return (
     <div className="space-y-3">
-      {/* Qualitative Filter Tabs */}
-      <div className="flex items-center bg-[var(--bg-inset)] p-0.5 rounded-lg text-xs gap-0.5 border border-[var(--border-hairline)] overflow-x-auto">
-        {categories.map((cat) => (
-          <button
-            key={cat.key}
-            type="button"
-            onClick={() => setQualitativeFilter(cat.key)}
-            className={`flex-1 py-1 px-2.5 rounded-md font-semibold text-center transition-colors truncate text-[11px] ${
-              qualitativeFilter === cat.key
-                ? 'bg-[var(--action-primary-bg)] text-[var(--action-primary-fg)]'
-                : 'text-[var(--ink-muted)] hover:text-[var(--ink-primary)]'
-            }`}
-          >
-            {cat.label}
-          </button>
-        ))}
-      </div>
-
-      {/* Tests Count */}
-      <div className="flex items-center justify-between px-1">
-        <span className="text-xs text-[var(--ink-muted)]">
-          Showing {filteredTests.length} qualitative analysis tests
+      {/* Quiet Filter Bar & Count */}
+      <div className="flex items-center justify-between gap-2 flex-wrap">
+        <div className="flex items-center gap-1 overflow-x-auto text-xs">
+          {categories.map((cat) => (
+            <button
+              key={cat.key}
+              type="button"
+              onClick={() => setQualitativeFilter(cat.key)}
+              className={`px-2.5 py-1 rounded transition-colors whitespace-nowrap ${
+                qualitativeFilter === cat.key
+                  ? 'bg-[var(--bg-subtle)] text-[var(--ink-primary)] font-semibold'
+                  : 'text-[var(--ink-muted)] hover:text-[var(--ink-primary)] font-medium'
+              }`}
+            >
+              {cat.label}
+            </button>
+          ))}
+        </div>
+        <span className="text-xs font-mono tabular-nums text-[var(--ink-muted)] shrink-0">
+          {filteredTests.length} tests
         </span>
       </div>
 
-      {/* Test Cards */}
-      <div className="space-y-2.5">
-        {filteredTests.map((item) => (
-          <div
-            key={item.id}
-            className="p-3.5 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-surface)] hover:border-[var(--border-strong)] transition-colors space-y-2"
-          >
-            <div className="flex items-center justify-between gap-2">
-              <div className="flex items-center gap-2 flex-wrap">
-                <span className="text-xs font-bold text-[var(--ink-primary)]">
-                  {item.ionOrGas}
-                </span>
-                {item.formulaLatex && (
-                  <div className="px-2 py-0.5 rounded bg-[#FFF7ED] dark:bg-[rgba(249,115,22,0.16)] border border-[#FED7AA] dark:border-[rgba(251,146,60,0.35)]">
-                    <MathFormula
-                      latex={formatIonLatex(item.formulaLatex)}
-                      className="text-xs font-semibold text-[#C2410C] dark:text-[#FB923C]"
-                    />
+      {/* Editorial Divided Table */}
+      {filteredTests.length === 0 ? (
+        <div className="p-8 text-center text-xs text-[var(--ink-muted)] rounded-lg border border-dashed border-[var(--border-hairline)]">
+          No qualitative tests matching &quot;{searchQuery}&quot;
+        </div>
+      ) : (
+        <div className="rounded-lg border border-[var(--border-hairline)] overflow-hidden bg-[var(--bg-surface)] divide-y divide-[var(--border-hairline)]">
+          {filteredTests.map((item) => {
+            const swatch = getResultSwatch(item);
+            return (
+              <div
+                key={item.id}
+                className="px-3.5 py-3 space-y-1.5 hover:bg-[var(--bg-inset)] transition-colors"
+              >
+                <div className="flex items-baseline justify-between gap-2">
+                  <div className="flex items-baseline gap-2 flex-wrap">
+                    <span className="text-[13px] font-semibold text-[var(--ink-primary)]">
+                      {item.ionOrGas}
+                    </span>
+                    {item.formulaLatex && (
+                      <MathFormula
+                        latex={formatIonLatex(item.formulaLatex)}
+                        className="text-xs text-[#C2410C] dark:text-[#FB923C]"
+                      />
+                    )}
                   </div>
-                )}
-              </div>
-              <span className="text-[9.5px] uppercase font-bold px-2 py-0.5 rounded bg-[#FFF7ED] dark:bg-[rgba(249,115,22,0.16)] text-[#C2410C] dark:text-[#FB923C] border border-[#FED7AA] dark:border-[rgba(251,146,60,0.35)] shrink-0">
-                {item.type}
-              </span>
-            </div>
-
-            <div className="text-[11.5px] text-[var(--ink-secondary)] leading-snug">
-              <strong className="text-[var(--ink-primary)]">Test:</strong> {item.test}
-            </div>
-
-            <div className="text-[11.5px] space-y-1.5 p-2.5 rounded-md bg-[var(--bg-inset)] border border-[var(--border-hairline)]">
-              <div className="flex items-start justify-between gap-2">
-                <div className="text-[var(--ink-primary)]">
-                  <strong className="text-[#15803D] dark:text-[#4ADE80]">Result:</strong>{' '}
-                  <span className="text-[var(--ink-secondary)]">{item.result}</span>
+                  <span className="text-[11px] text-[var(--ink-muted)] shrink-0">
+                    {CATEGORY_LABEL[item.type]}
+                  </span>
                 </div>
+
+                <p className="text-xs text-[var(--ink-secondary)] leading-relaxed">
+                  <span className="font-medium text-[var(--ink-primary)]">Test:</span> {item.test}
+                </p>
+
+                <p className="text-xs text-[var(--ink-secondary)] leading-relaxed flex items-baseline gap-1.5">
+                  {swatch && (
+                    <span
+                      aria-hidden="true"
+                      className={`inline-block w-2.5 h-2.5 rounded-full shrink-0 translate-y-[1px] ${swatch}`}
+                    />
+                  )}
+                  <span>
+                    <span className="font-medium text-[var(--ink-primary)]">Result:</span>{' '}
+                    {item.result}
+                  </span>
+                </p>
               </div>
-
-              {renderResultVisualChips(item)}
-            </div>
-          </div>
-        ))}
-
-        {filteredTests.length === 0 && (
-          <div className="p-6 text-center text-xs text-[var(--ink-muted)] italic">
-            No qualitative tests matching &quot;{searchQuery}&quot;
-          </div>
-        )}
-      </div>
+            );
+          })}
+        </div>
+      )}
     </div>
   );
 };

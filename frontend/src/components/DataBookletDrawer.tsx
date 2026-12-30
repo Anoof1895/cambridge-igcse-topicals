@@ -271,7 +271,6 @@ export const DataBookletDrawer: React.FC<DataBookletDrawerProps> = ({
 
   const mathTheme = getCanonicalSubjectTheme('mathematics');
   const chemTheme = getCanonicalSubjectTheme('chemistry');
-  const bioTheme = getCanonicalSubjectTheme('biology');
 
   return (
     <div
@@ -882,27 +881,28 @@ export const DataBookletDrawer: React.FC<DataBookletDrawerProps> = ({
                   )}
 
                   {selectedElement && (
-                    <div className={`p-4 rounded-lg border flex items-center justify-between gap-4 ${chemTheme.badgeClass}`}>
-                      <div className="flex items-center gap-3">
-                        <div className={`w-12 h-12 rounded-lg text-white flex flex-col items-center justify-center font-mono ${chemTheme.bgSolidClass}`}>
+                    <div className="p-3.5 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-surface)] flex items-center justify-between gap-4">
+                      <div className="flex items-center gap-3 min-w-0">
+                        <div className={`w-11 h-11 rounded-md text-white flex flex-col items-center justify-center font-mono shrink-0 ${chemTheme.bgSolidClass}`}>
                           <span className="text-[10px] font-bold leading-none">{selectedElement.atomicNumber}</span>
-                          <span className="text-lg font-extrabold leading-none">{selectedElement.symbol}</span>
+                          <span className="text-base font-extrabold leading-none">{selectedElement.symbol}</span>
                         </div>
-                        <div>
-                          <div className="text-sm font-bold text-[var(--ink-primary)] flex items-center gap-2">
+                        <div className="min-w-0">
+                          <div className="text-sm font-semibold text-[var(--ink-primary)] flex items-baseline gap-2 flex-wrap">
                             <span>{selectedElement.name}</span>
-                            <span className={`text-[10px] font-mono px-1.5 py-0.5 rounded border ${chemTheme.badgeClass}`}>
-                              Period {selectedElement.period}, Group {selectedElement.group}
+                            <span className="text-xs font-mono font-normal text-[var(--ink-muted)]">
+                              Period {selectedElement.period} &middot; Group {selectedElement.group}
                             </span>
                           </div>
-                          <div className="text-xs text-[var(--ink-secondary)] font-mono mt-0.5">
-                            Relative Atomic Mass: <span className="font-bold">{selectedElement.atomicMass}</span> · Category: <span className="capitalize">{selectedElement.category}</span>
+                          <div className="text-xs text-[var(--ink-secondary)] font-mono mt-0.5 tabular-nums">
+                            A<sub>r</sub> = <span className="font-semibold text-[var(--ink-primary)]">{selectedElement.atomicMass}</span> &middot; <span className="capitalize font-sans text-[var(--ink-muted)]">{selectedElement.category}</span>
                           </div>
                         </div>
                       </div>
                       <button
                         type="button"
                         onClick={() => setSelectedElement(null)}
+                        aria-label="Dismiss element details"
                         className="p-1 rounded-md text-[var(--ink-muted)] hover:text-[var(--ink-primary)]"
                       >
                         <X className="w-4 h-4" />
@@ -927,148 +927,152 @@ export const DataBookletDrawer: React.FC<DataBookletDrawerProps> = ({
 
               {biologyTab === 'magnification' && (
                 <div className="space-y-4">
-                  <div className="space-y-2">
-                    <h3 className="text-xs font-bold text-[var(--ink-primary)] uppercase tracking-wider px-1">
-                      Magnification Formulae
-                    </h3>
-                    <div className="grid gap-2">
+                  <div className="rounded-lg border border-[var(--border-hairline)] overflow-hidden bg-[var(--bg-surface)]">
+                    <div className="bg-[var(--bg-inset)] px-3.5 py-2 border-b border-[var(--border-hairline)]">
+                      <h3 className="text-xs font-semibold text-[var(--ink-primary)] uppercase tracking-[0.06em]">
+                        Magnification Formulae
+                      </h3>
+                    </div>
+                    <div className="divide-y divide-[var(--border-hairline)]">
                       {filteredMagnificationFormulae.map((f) => (
                         <div
                           key={f.id}
-                          className="p-3 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-surface)] flex items-center justify-between gap-3"
+                          className="px-3.5 py-2.5 flex items-center justify-between gap-3 hover:bg-[var(--bg-inset)] transition-colors"
                         >
-                          <div>
-                            <div className="text-xs font-semibold text-[var(--ink-primary)]">
+                          <div className="min-w-0">
+                            <div className="text-[13px] font-medium text-[var(--ink-primary)]">
                               {f.title}
                             </div>
                             {f.description && (
-                              <div className="text-[10.5px] text-[var(--ink-muted)]">
+                              <div className="text-xs text-[var(--ink-muted)]">
                                 {f.description}
                               </div>
                             )}
                           </div>
-                          <div className="px-2.5 py-1.5 rounded-md bg-[var(--bg-inset)] border border-[var(--border-hairline)] shrink-0">
-                            <MathFormula latex={f.latex} className="text-xs font-bold" />
+                          <div className="shrink-0 text-[var(--ink-primary)]">
+                            <MathFormula latex={f.latex} className="text-sm" />
                           </div>
                         </div>
                       ))}
                     </div>
                   </div>
 
-                  <div className="p-4 rounded-lg border border-[#BBF7D0] dark:border-emerald-500/30 bg-[#F0FDF4] dark:bg-emerald-950/20 space-y-3">
-                    <div className="flex items-center justify-between">
+                  <div className="rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-surface)] overflow-hidden">
+                    <div className="bg-[var(--bg-inset)] px-3.5 py-2 border-b border-[var(--border-hairline)] flex items-center justify-between">
                       <div className="flex items-center gap-2">
-                        <Calculator className="w-4 h-4 text-[#15803D] dark:text-[#4ADE80]" />
-                        <h4 className="text-xs font-bold text-[var(--ink-primary)]">
-                          Interactive Magnification Calculator
+                        <Calculator className="w-3.5 h-3.5 text-[var(--ink-muted)]" />
+                        <h4 className="text-xs font-semibold text-[var(--ink-primary)] uppercase tracking-[0.06em]">
+                          Magnification Calculator
                         </h4>
                       </div>
-                      <span className={`text-[10px] font-mono font-bold px-2 py-0.5 rounded border ${bioTheme.badgeClass}`}>
-                        I = M × A
+                      <span className="text-xs font-mono text-[var(--ink-muted)]">
+                        I = M &times; A
                       </span>
                     </div>
 
-                    <div className="grid grid-cols-3 gap-1 bg-[var(--bg-surface)] p-0.5 rounded-lg text-[11px] font-semibold border border-[var(--border-hairline)]">
-                      <button
-                        type="button"
-                        onClick={() => setCalcMode('find_m')}
-                        className={`py-1 rounded text-center transition-colors ${
-                          calcMode === 'find_m'
-                            ? 'bg-[var(--action-primary-bg)] text-[var(--action-primary-fg)]'
-                            : 'text-[var(--ink-muted)] hover:text-[var(--ink-primary)]'
-                        }`}
-                      >
-                        Calculate M
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setCalcMode('find_a')}
-                        className={`py-1 rounded text-center transition-colors ${
-                          calcMode === 'find_a'
-                            ? 'bg-[var(--action-primary-bg)] text-[var(--action-primary-fg)]'
-                            : 'text-[var(--ink-muted)] hover:text-[var(--ink-primary)]'
-                        }`}
-                      >
-                        Calculate A
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setCalcMode('find_i')}
-                        className={`py-1 rounded text-center transition-colors ${
-                          calcMode === 'find_i'
-                            ? 'bg-[var(--action-primary-bg)] text-[var(--action-primary-fg)]'
-                            : 'text-[var(--ink-muted)] hover:text-[var(--ink-primary)]'
-                        }`}
-                      >
-                        Calculate I
-                      </button>
-                    </div>
-
-                    <div className="grid grid-cols-2 gap-2 text-xs">
-                      {calcMode !== 'find_i' && (
-                        <div>
-                          <label className="text-[10px] font-semibold text-[var(--ink-muted)] block mb-1">
-                            Image Size (I) [mm]
-                          </label>
-                          <input
-                            type="number"
-                            value={calcImageMm}
-                            onChange={(e) => setCalcImageMm(e.target.value)}
-                            className="w-full bg-[var(--bg-surface)] border border-[var(--border-hairline)] rounded-md px-2.5 py-1.5 font-mono text-xs text-[var(--ink-primary)] focus:outline-none focus:border-[var(--border-strong)]"
-                            placeholder="e.g. 24"
-                          />
-                        </div>
-                      )}
-
-                      {calcMode !== 'find_a' && (
-                        <div>
-                          <label className="text-[10px] font-semibold text-[var(--ink-muted)] block mb-1">
-                            Actual Size (A) [μm]
-                          </label>
-                          <input
-                            type="number"
-                            value={calcActualUm}
-                            onChange={(e) => setCalcActualUm(e.target.value)}
-                            className="w-full bg-[var(--bg-surface)] border border-[var(--border-hairline)] rounded-md px-2.5 py-1.5 font-mono text-xs text-[var(--ink-primary)] focus:outline-none focus:border-[var(--border-strong)]"
-                            placeholder="e.g. 40"
-                          />
-                        </div>
-                      )}
-
-                      {calcMode !== 'find_m' && (
-                        <div>
-                          <label className="text-[10px] font-semibold text-[var(--ink-muted)] block mb-1">
-                            Magnification (M)
-                          </label>
-                          <input
-                            type="number"
-                            value={calcMag}
-                            onChange={(e) => setCalcMag(e.target.value)}
-                            className="w-full bg-[var(--bg-surface)] border border-[var(--border-hairline)] rounded-md px-2.5 py-1.5 font-mono text-xs text-[var(--ink-primary)] focus:outline-none focus:border-[var(--border-strong)]"
-                            placeholder="e.g. 600"
-                          />
-                        </div>
-                      )}
-                    </div>
-
-                    {calculatedResult && (
-                      <div className={`p-2.5 rounded-md border flex items-center justify-between gap-2 ${bioTheme.badgeClass}`}>
-                        <div>
-                          <span className="text-[10px] font-bold uppercase tracking-wider block">
-                            {calculatedResult.label}
-                          </span>
-                          <span className="text-sm font-extrabold font-mono text-[var(--ink-primary)]">
-                            {calculatedResult.value}
-                          </span>
-                        </div>
-                        <div className="text-right">
-                          <MathFormula latex={calculatedResult.formula} className="text-xs" />
-                        </div>
+                    <div className="p-3.5 space-y-3">
+                      <div className="grid grid-cols-3 gap-1 bg-[var(--bg-inset)] p-0.5 rounded-md text-xs font-medium border border-[var(--border-hairline)]">
+                        <button
+                          type="button"
+                          onClick={() => setCalcMode('find_m')}
+                          className={`py-1 rounded text-center transition-colors ${
+                            calcMode === 'find_m'
+                              ? 'bg-[var(--action-primary-bg)] text-[var(--action-primary-fg)] font-semibold'
+                              : 'text-[var(--ink-muted)] hover:text-[var(--ink-primary)]'
+                          }`}
+                        >
+                          Find M
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setCalcMode('find_a')}
+                          className={`py-1 rounded text-center transition-colors ${
+                            calcMode === 'find_a'
+                              ? 'bg-[var(--action-primary-bg)] text-[var(--action-primary-fg)] font-semibold'
+                              : 'text-[var(--ink-muted)] hover:text-[var(--ink-primary)]'
+                          }`}
+                        >
+                          Find A
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setCalcMode('find_i')}
+                          className={`py-1 rounded text-center transition-colors ${
+                            calcMode === 'find_i'
+                              ? 'bg-[var(--action-primary-bg)] text-[var(--action-primary-fg)] font-semibold'
+                              : 'text-[var(--ink-muted)] hover:text-[var(--ink-primary)]'
+                          }`}
+                        >
+                          Find I
+                        </button>
                       </div>
-                    )}
 
-                    <div className="text-[10px] text-[var(--ink-muted)] italic">
-                      Tip: 1 mm = 1000 μm. Always convert Image Size from mm to μm before dividing by Actual Size in μm.
+                      <div className="grid grid-cols-2 gap-2.5 text-xs">
+                        {calcMode !== 'find_i' && (
+                          <div>
+                            <label className="text-xs font-medium text-[var(--ink-muted)] block mb-1">
+                              Image size, I (mm)
+                            </label>
+                            <input
+                              type="number"
+                              value={calcImageMm}
+                              onChange={(e) => setCalcImageMm(e.target.value)}
+                              className="w-full bg-[var(--bg-inset)] border border-[var(--border-hairline)] rounded-md px-2.5 py-1.5 font-mono text-xs text-[var(--ink-primary)] focus:outline-none focus:border-[var(--border-strong)]"
+                              placeholder="e.g. 24"
+                            />
+                          </div>
+                        )}
+
+                        {calcMode !== 'find_a' && (
+                          <div>
+                            <label className="text-xs font-medium text-[var(--ink-muted)] block mb-1">
+                              Actual size, A (μm)
+                            </label>
+                            <input
+                              type="number"
+                              value={calcActualUm}
+                              onChange={(e) => setCalcActualUm(e.target.value)}
+                              className="w-full bg-[var(--bg-inset)] border border-[var(--border-hairline)] rounded-md px-2.5 py-1.5 font-mono text-xs text-[var(--ink-primary)] focus:outline-none focus:border-[var(--border-strong)]"
+                              placeholder="e.g. 40"
+                            />
+                          </div>
+                        )}
+
+                        {calcMode !== 'find_m' && (
+                          <div>
+                            <label className="text-xs font-medium text-[var(--ink-muted)] block mb-1">
+                              Magnification (M)
+                            </label>
+                            <input
+                              type="number"
+                              value={calcMag}
+                              onChange={(e) => setCalcMag(e.target.value)}
+                              className="w-full bg-[var(--bg-inset)] border border-[var(--border-hairline)] rounded-md px-2.5 py-1.5 font-mono text-xs text-[var(--ink-primary)] focus:outline-none focus:border-[var(--border-strong)]"
+                              placeholder="e.g. 600"
+                            />
+                          </div>
+                        )}
+                      </div>
+
+                      {calculatedResult && (
+                        <div className="pt-2.5 border-t border-[var(--border-hairline)] flex flex-wrap items-center justify-between gap-2">
+                          <div>
+                            <span className="text-[11px] text-[var(--ink-muted)] block">
+                              {calculatedResult.label}
+                            </span>
+                            <span className="text-sm font-bold font-mono tabular-nums text-[#15803D] dark:text-[#4ADE80]">
+                              {calculatedResult.value}
+                            </span>
+                          </div>
+                          <div className="text-right text-[var(--ink-primary)] overflow-x-auto">
+                            <MathFormula latex={calculatedResult.formula} className="text-xs" />
+                          </div>
+                        </div>
+                      )}
+
+                      <p className="text-[11px] text-[var(--ink-muted)]">
+                        1 mm = 1000 μm. Convert image size to μm before dividing by actual size.
+                      </p>
                     </div>
                   </div>
                 </div>

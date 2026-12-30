@@ -1,5 +1,5 @@
 import React, { useMemo } from 'react';
-import { CIRCUIT_SYMBOLS, CircuitSymbolItem } from '../../constants/referenceData';
+import { CIRCUIT_SYMBOLS } from '../../constants/referenceData';
 
 interface CircuitSymbolsProps {
   searchQuery?: string;
@@ -324,25 +324,6 @@ const renderCircuitSvg = (id: string) => {
   }
 };
 
-const getCategoryPillClass = (type: CircuitSymbolItem['symbolType']) => {
-  switch (type) {
-    case 'power':
-      return 'bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-500/30';
-    case 'switch':
-      return 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/30';
-    case 'resistor':
-      return 'bg-indigo-500/15 text-indigo-700 dark:text-indigo-300 border-indigo-500/30';
-    case 'semiconductor':
-      return 'bg-purple-500/15 text-purple-700 dark:text-purple-300 border-purple-500/30';
-    case 'output':
-      return 'bg-rose-500/15 text-rose-700 dark:text-rose-300 border-rose-500/30';
-    case 'meter':
-      return 'bg-cyan-500/15 text-cyan-700 dark:text-cyan-300 border-cyan-500/30';
-    default:
-      return 'bg-slate-500/15 text-slate-700 dark:text-slate-300 border-slate-500/30';
-  }
-};
-
 export const CircuitSymbols: React.FC<CircuitSymbolsProps> = ({ searchQuery = '' }) => {
   const query = searchQuery.trim().toLowerCase();
 
@@ -358,53 +339,45 @@ export const CircuitSymbols: React.FC<CircuitSymbolsProps> = ({ searchQuery = ''
 
   return (
     <div className="space-y-3">
-      <div className="flex items-center justify-between px-1">
-        <p className="text-xs text-slate-500 dark:text-slate-400">
-          Official electrical circuit symbols specified in Cambridge IGCSE Physics (0625).
-        </p>
-        <span className="text-[11px] text-slate-400 shrink-0">
+      <div className="flex items-center justify-between text-xs text-[var(--ink-muted)] px-0.5">
+        <span>Cambridge IGCSE Physics (0625) circuit symbols</span>
+        <span className="font-mono tabular-nums shrink-0">
           {filteredSymbols.length} / {CIRCUIT_SYMBOLS.length}
         </span>
       </div>
 
-      <div className="grid gap-2 sm:grid-cols-2">
-        {filteredSymbols.map((sym) => (
-          <div
-            key={sym.id}
-            className="p-3 rounded-xl border border-slate-200 dark:border-white/[0.07] bg-white dark:bg-white/[0.02] hover:border-indigo-500/30 transition-all flex items-center gap-3 shadow-xs"
-          >
-            {/* 48x48 preview box on the left */}
-            <div className="w-12 h-12 rounded-lg bg-slate-50 dark:bg-white/[0.04] border border-slate-200/80 dark:border-white/[0.08] flex items-center justify-center shrink-0 p-1">
-              {renderCircuitSvg(sym.id)}
-            </div>
-
-            {/* Information on the right */}
-            <div className="min-w-0 flex-1 space-y-1">
-              <div className="flex items-start justify-between gap-1.5">
-                <span className="text-xs font-bold text-slate-900 dark:text-white leading-snug">
-                  {sym.name}
-                </span>
-                <span
-                  className={`text-[9.5px] uppercase font-bold px-1.5 py-0.5 rounded border shrink-0 ${getCategoryPillClass(
-                    sym.symbolType
-                  )}`}
-                >
-                  {sym.symbolType}
-                </span>
+      {filteredSymbols.length === 0 ? (
+        <div className="p-8 text-center text-xs text-[var(--ink-muted)] rounded-lg border border-dashed border-[var(--border-hairline)]">
+          No circuit symbols matching &quot;{searchQuery}&quot;
+        </div>
+      ) : (
+        <div className="rounded-lg border border-[var(--border-hairline)] overflow-hidden bg-[var(--bg-surface)] grid sm:grid-cols-2 divide-y sm:divide-y-0 border-collapse">
+          {filteredSymbols.map((sym) => (
+            <div
+              key={sym.id}
+              className="p-3 flex items-center gap-3 border-b border-[var(--border-hairline)] sm:odd:border-r hover:bg-[var(--bg-inset)] transition-colors"
+            >
+              <div className="w-11 h-11 rounded-md bg-[var(--bg-inset)] flex items-center justify-center shrink-0 p-1 text-[var(--ink-primary)]">
+                {renderCircuitSvg(sym.id)}
               </div>
-              <p className="text-[11px] text-slate-500 dark:text-slate-400 leading-snug line-clamp-2">
-                {sym.description}
-              </p>
-            </div>
-          </div>
-        ))}
 
-        {filteredSymbols.length === 0 && (
-          <div className="sm:col-span-2 p-6 text-center text-xs text-slate-400 italic">
-            No circuit symbols matching &quot;{searchQuery}&quot;
-          </div>
-        )}
-      </div>
+              <div className="min-w-0 flex-1 space-y-0.5">
+                <div className="flex items-baseline justify-between gap-2">
+                  <span className="text-[13px] font-medium text-[var(--ink-primary)] leading-snug truncate">
+                    {sym.name}
+                  </span>
+                  <span className="text-[11px] capitalize text-[var(--ink-muted)] shrink-0">
+                    {sym.symbolType}
+                  </span>
+                </div>
+                <p className="text-xs text-[var(--ink-muted)] leading-snug line-clamp-2">
+                  {sym.description}
+                </p>
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
     </div>
   );
 };

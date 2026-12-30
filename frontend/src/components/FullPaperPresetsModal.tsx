@@ -103,16 +103,16 @@ export const FullPaperPresetsModal: React.FC<FullPaperPresetsModalProps> = ({
                 }`}
               >
                 <div className="w-full">
-                  <div className="flex items-center justify-between gap-1 mb-1.5">
-                    <span className={`text-xs font-bold ${isSelected ? accentClasses.text : 'text-[var(--ink-primary)]'}`}>
+                  <div className="flex items-baseline justify-between gap-2 mb-1.5">
+                    <span className={`text-[13px] font-semibold ${isSelected ? accentClasses.text : 'text-[var(--ink-primary)]'}`}>
                       {preset.label}
                     </span>
-                    <span className="text-xs font-mono font-bold px-1.5 py-0.5 rounded bg-[var(--bg-surface)] border border-[var(--border-hairline)] text-[var(--ink-primary)] tabular-nums">
-                      {preset.targetMarks}m
+                    <span className="text-xs font-mono font-semibold text-[var(--ink-secondary)] tabular-nums shrink-0">
+                      {preset.targetMarks} marks
                     </span>
                   </div>
 
-                  <p className="text-[11px] text-[var(--ink-muted)] line-clamp-2 mb-2.5">
+                  <p className="text-xs text-[var(--ink-muted)] line-clamp-2 mb-2.5">
                     {preset.description}
                   </p>
                 </div>

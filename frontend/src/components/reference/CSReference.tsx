@@ -358,39 +358,32 @@ export const CSReference: React.FC<CSReferenceProps> = ({
   if (activeTab === 'pseudocode') {
     return (
       <div className="space-y-3">
-        <div className="flex items-center justify-between px-1">
-          <p className="text-xs text-slate-500 dark:text-slate-400">
-            Official Cambridge IGCSE 0478 (2023–2028) Paper 2 Pseudocode syntax specification.
-          </p>
-          <span className="text-[11px] text-slate-400 shrink-0">
-            {filteredPseudocode.length} sections
-          </span>
+        <div className="flex items-center justify-between text-xs text-[var(--ink-muted)] px-0.5">
+          <span>Paper 2 Pseudocode syntax (2023–2028)</span>
+          <span className="font-mono tabular-nums shrink-0">{filteredPseudocode.length} sections</span>
         </div>
 
-        <div className="space-y-3">
+        <div className="rounded-lg border border-[var(--border-hairline)] overflow-hidden bg-[var(--bg-surface)] divide-y divide-[var(--border-hairline)]">
           {filteredPseudocode.map((item) => (
-            <div
-              key={item.id}
-              className="p-3.5 rounded-xl border border-slate-200 dark:border-white/[0.07] bg-white dark:bg-white/[0.02] hover:border-teal-500/40 transition-all space-y-2 shadow-xs"
-            >
-              <div className="flex items-center justify-between gap-2">
+            <div key={item.id} className="px-3.5 py-3 space-y-2 group">
+              <div className="flex items-start justify-between gap-2">
                 <div>
-                  <span className="text-[10px] font-semibold uppercase tracking-wider text-teal-700 dark:text-teal-300">
-                    {item.category}
-                  </span>
-                  <h4 className="text-xs font-bold text-slate-900 dark:text-white">
+                  <h4 className="text-[13px] font-semibold text-[var(--ink-primary)]">
                     {item.title}
                   </h4>
+                  <span className="text-[11px] text-[var(--ink-muted)]">
+                    {item.category}
+                  </span>
                 </div>
                 {onCopy && (
                   <button
                     type="button"
                     onClick={() => onCopy(item.syntax, item.id)}
-                    className="p-1.5 rounded-md text-slate-400 hover:text-teal-600 dark:hover:text-teal-300 hover:bg-slate-100 dark:hover:bg-white/5 transition-colors"
-                    title="Copy pseudocode snippet"
+                    className="p-1 rounded text-[var(--ink-muted)] hover:text-[var(--ink-primary)] opacity-35 group-hover:opacity-100 transition-opacity"
+                    title="Copy pseudocode"
                   >
                     {copiedId === item.id ? (
-                      <Check className="w-3.5 h-3.5 text-teal-600 dark:text-teal-400" />
+                      <Check className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
                     ) : (
                       <Copy className="w-3.5 h-3.5" />
                     )}
@@ -398,11 +391,11 @@ export const CSReference: React.FC<CSReferenceProps> = ({
                 )}
               </div>
 
-              <pre className="p-2.5 rounded-lg bg-slate-50 dark:bg-slate-950/70 border border-slate-200/80 dark:border-slate-800 text-[11px] leading-relaxed font-mono text-slate-800 dark:text-teal-100 overflow-x-auto">
+              <pre className="p-2.5 rounded-md bg-[var(--bg-inset)] border border-[var(--border-hairline)] text-xs leading-relaxed font-mono text-[var(--ink-primary)] overflow-x-auto">
                 <code>{item.syntax}</code>
               </pre>
 
-              <p className="text-[11px] text-slate-600 dark:text-slate-400 leading-relaxed">
+              <p className="text-xs text-[var(--ink-muted)] leading-relaxed">
                 {item.notes}
               </p>
             </div>
@@ -415,33 +408,33 @@ export const CSReference: React.FC<CSReferenceProps> = ({
   if (activeTab === 'logic_gates') {
     return (
       <div className="space-y-3">
-        <p className="text-xs text-slate-500 dark:text-slate-400 px-1">
-          Standard Cambridge 0478 Topic 10 logic gate symbols, expressions, and truth tables.
+        <p className="text-xs text-[var(--ink-muted)] px-0.5">
+          Topic 10 logic gate symbols, expressions, and truth tables.
         </p>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           {filteredGates.map((gate) => (
             <div
               key={gate.name}
-              className="p-3.5 rounded-xl border border-slate-200 dark:border-white/[0.07] bg-white dark:bg-white/[0.02] space-y-2.5 shadow-xs"
+              className="p-3.5 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-surface)] space-y-2.5"
             >
               <div className="flex items-center justify-between gap-2">
                 <div>
-                  <h4 className="text-xs font-bold text-slate-900 dark:text-white">{gate.name}</h4>
-                  <code className="text-[11px] font-mono font-semibold text-teal-700 dark:text-teal-300">
+                  <h4 className="text-[13px] font-semibold text-[var(--ink-primary)]">{gate.name}</h4>
+                  <code className="text-xs font-mono text-[#0F766E] dark:text-[#2DD4BF]">
                     {gate.notation}
                   </code>
                 </div>
-                <div className="text-slate-800 dark:text-teal-200 shrink-0">{gate.svg}</div>
+                <div className="text-[var(--ink-primary)] shrink-0">{gate.svg}</div>
               </div>
 
-              <p className="text-[11px] text-slate-600 dark:text-slate-400">{gate.description}</p>
+              <p className="text-xs text-[var(--ink-muted)]">{gate.description}</p>
 
-              <table className="w-full text-center text-[11px] font-mono border-collapse">
+              <table className="w-full text-center text-xs font-mono border-collapse tabular-nums">
                 <thead>
-                  <tr className="bg-slate-100 dark:bg-slate-800/80 text-slate-700 dark:text-slate-200">
+                  <tr className="bg-[var(--bg-inset)] text-[var(--ink-secondary)]">
                     {gate.headers.map((h) => (
-                      <th key={h} className="py-1 px-2 border border-slate-200 dark:border-slate-700 font-bold">
+                      <th key={h} className="py-1 px-2 border border-[var(--border-hairline)] font-semibold">
                         {h}
                       </th>
                     ))}
@@ -449,13 +442,13 @@ export const CSReference: React.FC<CSReferenceProps> = ({
                 </thead>
                 <tbody>
                   {gate.rows.map((row, idx) => (
-                    <tr key={idx} className="text-slate-700 dark:text-slate-300">
+                    <tr key={idx} className="text-[var(--ink-secondary)]">
                       {row.map((cell, ci) => (
                         <td
                           key={ci}
-                          className={`py-0.5 px-2 border border-slate-200 dark:border-slate-700 ${
+                          className={`py-0.5 px-2 border border-[var(--border-hairline)] ${
                             ci === row.length - 1 && cell === '1'
-                              ? 'font-bold text-teal-700 dark:text-teal-300 bg-teal-50/70 dark:bg-teal-950/30'
+                              ? 'font-semibold text-[#0F766E] dark:text-[#2DD4BF]'
                               : ''
                           }`}
                         >
@@ -477,12 +470,15 @@ export const CSReference: React.FC<CSReferenceProps> = ({
   return (
     <div className="space-y-4">
       {/* SQL Quick Reference */}
-      <div className="p-3.5 rounded-xl border border-slate-200 dark:border-white/[0.07] bg-white dark:bg-white/[0.02] space-y-2 shadow-xs">
-        <h4 className="text-xs font-bold text-slate-900 dark:text-white">
-          SQL Single-Table Query Syntax (Topic 9)
-        </h4>
-        <pre className="p-2.5 rounded-lg bg-slate-50 dark:bg-slate-950/70 border border-slate-200/80 dark:border-slate-800 text-[11px] leading-relaxed font-mono text-slate-800 dark:text-teal-100 overflow-x-auto">
-          <code>{`SELECT Field1, Field2
+      <div className="rounded-lg border border-[var(--border-hairline)] overflow-hidden bg-[var(--bg-surface)]">
+        <div className="bg-[var(--bg-inset)] px-3.5 py-2 border-b border-[var(--border-hairline)]">
+          <h4 className="text-xs font-semibold text-[var(--ink-primary)] uppercase tracking-[0.06em]">
+            SQL Query Syntax (Topic 9)
+          </h4>
+        </div>
+        <div className="p-3.5 space-y-2">
+          <pre className="p-2.5 rounded-md bg-[var(--bg-inset)] border border-[var(--border-hairline)] text-xs leading-relaxed font-mono text-[var(--ink-primary)] overflow-x-auto">
+            <code>{`SELECT Field1, Field2
 FROM TableName
 WHERE Price > 10 AND InStock = TRUE
 ORDER BY Field1 ASC;  -- or DESC
@@ -490,31 +486,34 @@ ORDER BY Field1 ASC;  -- or DESC
 SELECT COUNT(ID), SUM(Marks)
 FROM Students
 WHERE Grade = 'A' OR Grade = 'B';`}</code>
-        </pre>
-        <p className="text-[11px] text-slate-600 dark:text-slate-400">
-          2023–2028 syllabus clauses: <code className="font-mono">SELECT</code>,{' '}
-          <code className="font-mono">FROM</code>, <code className="font-mono">WHERE</code>,{' '}
-          <code className="font-mono">ORDER BY ASC/DESC</code>, <code className="font-mono">SUM</code>,{' '}
-          <code className="font-mono">COUNT</code>, <code className="font-mono">AND</code>,{' '}
-          <code className="font-mono">OR</code>.
-        </p>
+          </pre>
+          <p className="text-xs text-[var(--ink-muted)]">
+            Clauses: <code className="font-mono text-[var(--ink-secondary)]">SELECT</code>,{' '}
+            <code className="font-mono text-[var(--ink-secondary)]">FROM</code>,{' '}
+            <code className="font-mono text-[var(--ink-secondary)]">WHERE</code>,{' '}
+            <code className="font-mono text-[var(--ink-secondary)]">ORDER BY ASC/DESC</code>,{' '}
+            <code className="font-mono text-[var(--ink-secondary)]">SUM</code>,{' '}
+            <code className="font-mono text-[var(--ink-secondary)]">COUNT</code>,{' '}
+            <code className="font-mono text-[var(--ink-secondary)]">AND</code>,{' '}
+            <code className="font-mono text-[var(--ink-secondary)]">OR</code>.
+          </p>
+        </div>
       </div>
 
       {/* Flowchart Symbols */}
-      <div className="p-3.5 rounded-xl border border-slate-200 dark:border-white/[0.07] bg-white dark:bg-white/[0.02] space-y-2.5 shadow-xs">
-        <h4 className="text-xs font-bold text-slate-900 dark:text-white">
-          Standard Flowchart Symbols (Topic 7)
-        </h4>
-        <div className="space-y-2">
+      <div className="rounded-lg border border-[var(--border-hairline)] overflow-hidden bg-[var(--bg-surface)]">
+        <div className="bg-[var(--bg-inset)] px-3.5 py-2 border-b border-[var(--border-hairline)]">
+          <h4 className="text-xs font-semibold text-[var(--ink-primary)] uppercase tracking-[0.06em]">
+            Flowchart Symbols (Topic 7)
+          </h4>
+        </div>
+        <div className="divide-y divide-[var(--border-hairline)]">
           {FLOWCHART_SYMBOLS.map((sym) => (
-            <div
-              key={sym.name}
-              className="flex items-center gap-3 p-2 rounded-lg bg-slate-50/80 dark:bg-slate-900/40 border border-slate-200/60 dark:border-slate-800"
-            >
-              <div className="text-teal-700 dark:text-teal-300 shrink-0">{sym.svg}</div>
+            <div key={sym.name} className="flex items-center gap-3 px-3.5 py-2.5">
+              <div className="text-[var(--ink-primary)] shrink-0">{sym.svg}</div>
               <div className="min-w-0">
-                <div className="text-xs font-semibold text-slate-900 dark:text-white">{sym.name}</div>
-                <div className="text-[11px] text-slate-600 dark:text-slate-400">{sym.use}</div>
+                <div className="text-[13px] font-medium text-[var(--ink-primary)]">{sym.name}</div>
+                <div className="text-xs text-[var(--ink-muted)]">{sym.use}</div>
               </div>
             </div>
           ))}
@@ -522,24 +521,26 @@ WHERE Grade = 'A' OR Grade = 'B';`}</code>
       </div>
 
       {/* Binary Data Storage Prefixes */}
-      <div className="p-3.5 rounded-xl border border-slate-200 dark:border-white/[0.07] bg-white dark:bg-white/[0.02] space-y-2 shadow-xs">
-        <h4 className="text-xs font-bold text-slate-900 dark:text-white">
-          IEC Binary Prefixes (Topic 1.3 — Uses 1024, NOT 1000)
-        </h4>
-        <table className="w-full text-left text-[11px] font-mono border-collapse">
+      <div className="rounded-lg border border-[var(--border-hairline)] overflow-hidden bg-[var(--bg-surface)]">
+        <div className="bg-[var(--bg-inset)] px-3.5 py-2 border-b border-[var(--border-hairline)]">
+          <h4 className="text-xs font-semibold text-[var(--ink-primary)] uppercase tracking-[0.06em]">
+            IEC Binary Prefixes (Topic 1.3 · Base 1024)
+          </h4>
+        </div>
+        <table className="w-full text-left text-xs font-mono border-collapse tabular-nums">
           <thead>
-            <tr className="bg-slate-100 dark:bg-slate-800/80 text-slate-700 dark:text-slate-200">
-              <th className="py-1 px-2 border border-slate-200 dark:border-slate-700">Unit</th>
-              <th className="py-1 px-2 border border-slate-200 dark:border-slate-700">Equivalent</th>
-              <th className="py-1 px-2 border border-slate-200 dark:border-slate-700">Power of 2</th>
+            <tr className="bg-[var(--bg-subtle)] text-[var(--ink-secondary)] border-b border-[var(--border-hairline)]">
+              <th className="py-2 px-3 font-semibold">Unit</th>
+              <th className="py-2 px-3 font-semibold">Equivalent</th>
+              <th className="py-2 px-3 text-right font-semibold">Power of 2</th>
             </tr>
           </thead>
-          <tbody>
+          <tbody className="divide-y divide-[var(--border-hairline)]">
             {BINARY_UNITS.map((u) => (
-              <tr key={u.unit} className="text-slate-700 dark:text-slate-300">
-                <td className="py-1 px-2 border border-slate-200 dark:border-slate-700 font-semibold">{u.unit}</td>
-                <td className="py-1 px-2 border border-slate-200 dark:border-slate-700">{u.value}</td>
-                <td className="py-1 px-2 border border-slate-200 dark:border-slate-700 text-teal-700 dark:text-teal-300">{u.bytes}</td>
+              <tr key={u.unit} className="hover:bg-[var(--bg-inset)] transition-colors">
+                <td className="py-1.5 px-3 font-medium text-[var(--ink-primary)]">{u.unit}</td>
+                <td className="py-1.5 px-3 text-[var(--ink-secondary)]">{u.value}</td>
+                <td className="py-1.5 px-3 text-right text-[#0F766E] dark:text-[#2DD4BF]">{u.bytes}</td>
               </tr>
             ))}
           </tbody>
