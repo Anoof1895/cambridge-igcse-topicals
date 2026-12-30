@@ -6,7 +6,6 @@ import {
   ChevronRight, 
   X
 } from 'lucide-react';
-import { handleSpotlightMove, handleSpotlightLeave } from '../utils/spotlight';
 
 interface SubtopicHierarchy {
   topicName: string;
@@ -60,18 +59,23 @@ export const SubtopicMultiSelect: React.FC<SubtopicMultiSelectProps> = ({
     }));
   }, [hierarchy, questions]);
 
-  // Close when clicking outside
+  // Close when clicking outside or pressing Escape
   useEffect(() => {
     const handleClickOutside = (e: MouseEvent) => {
       if (popoverRef.current && !popoverRef.current.contains(e.target as Node)) {
         setIsOpen(false);
       }
     };
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setIsOpen(false);
+    };
     if (isOpen) {
       document.addEventListener('mousedown', handleClickOutside);
+      window.addEventListener('keydown', handleKeyDown);
     }
     return () => {
       document.removeEventListener('mousedown', handleClickOutside);
+      window.removeEventListener('keydown', handleKeyDown);
     };
   }, [isOpen]);
 
@@ -135,8 +139,6 @@ export const SubtopicMultiSelect: React.FC<SubtopicMultiSelectProps> = ({
     <div className={`relative ${fullWidth ? 'w-full' : ''} ${className}`} ref={popoverRef}>
       {/* Trigger Control (sibling clear button avoids nested interactive buttons) */}
       <div
-        onPointerMove={handleSpotlightMove}
-        onPointerLeave={handleSpotlightLeave}
         className={`${
           fullWidth ? 'w-full' : 'max-w-[200px] xl:max-w-[260px]'
         } flex items-center justify-between gap-1 h-8 rounded-lg border text-xs font-medium transition-colors select-none whitespace-nowrap ${
@@ -148,6 +150,7 @@ export const SubtopicMultiSelect: React.FC<SubtopicMultiSelectProps> = ({
         <button
           type="button"
           title="Filter by subtopics"
+          aria-haspopup="listbox"
           aria-expanded={isOpen}
           onClick={() => setIsOpen(prev => !prev)}
           className="flex items-center justify-between gap-1.5 px-2.5 h-full min-w-0 flex-1"

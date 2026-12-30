@@ -17,7 +17,6 @@ import {
   Eye,
   CornerDownLeft,
   Layers,
-  Sparkles,
   X,
 } from 'lucide-react';
 import { AppView, QuestionItem, Subject } from '../types';
@@ -64,7 +63,6 @@ interface CommandItem {
   action: () => void;
 }
 
-// Canonical Cambridge IGCSE Paper Components directory
 const CANONICAL_UNITS: Array<{
   code: string;
   unit: string;
@@ -72,34 +70,25 @@ const CANONICAL_UNITS: Array<{
   subject: Subject;
   keywords: string;
 }> = [
-  // Mathematics (0580)
   { code: '0580/P1', unit: 'Paper 1', title: '0580 Paper 1 — Core Non-Calculator (1h, 56 marks)', subject: 'mathematics', keywords: '0580 paper 1 p1 core non-calculator maths mathematics' },
   { code: '0580/P2', unit: 'Paper 2', title: '0580 Paper 2 — Extended Non-Calculator (1h 30m / 2h, 75–100 marks)', subject: 'mathematics', keywords: '0580 paper 2 p2 extended non-calculator maths mathematics' },
   { code: '0580/P3', unit: 'Paper 3', title: '0580 Paper 3 — Core Calculator (1h 30m / 2h, 84–104 marks)', subject: 'mathematics', keywords: '0580 paper 3 p3 core calculator maths mathematics' },
   { code: '0580/P4', unit: 'Paper 4', title: '0580 Paper 4 — Extended Calculator (2h / 2h 30m, 100–130 marks)', subject: 'mathematics', keywords: '0580 paper 4 p4 extended calculator maths mathematics' },
-
-  // Physics (0625)
   { code: '0625/P1', unit: 'Paper 1', title: '0625 Paper 1 — Core Multiple Choice (45m, 40 marks)', subject: 'physics', keywords: '0625 paper 1 p1 core mcq multiple choice physics' },
   { code: '0625/P2', unit: 'Paper 2', title: '0625 Paper 2 — Extended Multiple Choice (45m, 40 marks)', subject: 'physics', keywords: '0625 paper 2 p2 extended mcq multiple choice physics' },
   { code: '0625/P3', unit: 'Paper 3', title: '0625 Paper 3 — Core Theory (1h 15m, 80 marks)', subject: 'physics', keywords: '0625 paper 3 p3 core theory physics' },
   { code: '0625/P4', unit: 'Paper 4', title: '0625 Paper 4 — Extended Theory (1h 15m, 80 marks)', subject: 'physics', keywords: '0625 paper 4 p4 extended theory physics' },
   { code: '0625/P6', unit: 'Paper 6', title: '0625 Paper 6 — Alternative to Practical (1h, 40 marks)', subject: 'physics', keywords: '0625 paper 6 p6 atp alternative practical skills physics' },
-
-  // Chemistry (0620)
   { code: '0620/P1', unit: 'Paper 1', title: '0620 Paper 1 — Core Multiple Choice (45m, 40 marks)', subject: 'chemistry', keywords: '0620 paper 1 p1 core mcq multiple choice chemistry' },
   { code: '0620/P2', unit: 'Paper 2', title: '0620 Paper 2 — Extended Multiple Choice (45m, 40 marks)', subject: 'chemistry', keywords: '0620 paper 2 p2 extended mcq multiple choice chemistry' },
   { code: '0620/P3', unit: 'Paper 3', title: '0620 Paper 3 — Core Theory (1h 15m, 80 marks)', subject: 'chemistry', keywords: '0620 paper 3 p3 core theory chemistry' },
   { code: '0620/P4', unit: 'Paper 4', title: '0620 Paper 4 — Extended Theory (1h 15m, 80 marks)', subject: 'chemistry', keywords: '0620 paper 4 p4 extended theory chemistry' },
   { code: '0620/P6', unit: 'Paper 6', title: '0620 Paper 6 — Alternative to Practical (1h, 40 marks)', subject: 'chemistry', keywords: '0620 paper 6 p6 atp alternative practical skills chemistry' },
-
-  // Biology (0610)
   { code: '0610/P1', unit: 'Paper 1', title: '0610 Paper 1 — Core Multiple Choice (45m, 40 marks)', subject: 'biology', keywords: '0610 paper 1 p1 core mcq multiple choice biology' },
   { code: '0610/P2', unit: 'Paper 2', title: '0610 Paper 2 — Extended Multiple Choice (45m, 40 marks)', subject: 'biology', keywords: '0610 paper 2 p2 extended mcq multiple choice biology' },
   { code: '0610/P3', unit: 'Paper 3', title: '0610 Paper 3 — Core Theory (1h 15m, 80 marks)', subject: 'biology', keywords: '0610 paper 3 p3 core theory biology' },
   { code: '0610/P4', unit: 'Paper 4', title: '0610 Paper 4 — Extended Theory (1h 15m, 80 marks)', subject: 'biology', keywords: '0610 paper 4 p4 extended theory biology' },
   { code: '0610/P6', unit: 'Paper 6', title: '0610 Paper 6 — Alternative to Practical (1h, 40 marks)', subject: 'biology', keywords: '0610 paper 6 p6 atp alternative practical skills biology' },
-
-  // Computer Science (0478)
   { code: '0478/P1', unit: 'Paper 1', title: '0478 Paper 1 — Computer Systems (1h 45m, 75 marks)', subject: 'computer-science', keywords: '0478 paper 1 p1 computer systems binary hardware software internet ai cs' },
   { code: '0478/P2', unit: 'Paper 2', title: '0478 Paper 2 — Algorithms, Programming & Logic (1h 45m, 75 marks)', subject: 'computer-science', keywords: '0478 paper 2 p2 algorithms programming pseudocode sql boolean logic cs' },
 ];
@@ -154,7 +143,6 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
     return () => window.removeEventListener('keydown', handleGlobalKeyDown, { capture: true });
   }, [isOpen, onOpen, onClose]);
 
-  // Reset search & focus input when opened
   useEffect(() => {
     if (isOpen) {
       setQuery('');
@@ -174,7 +162,6 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
     [onClose]
   );
 
-  // Build static + dynamic command items
   const allCommands = useMemo<CommandItem[]>(() => {
     const activeSubjectLabel =
       activeSubject === 'mathematics'
@@ -210,10 +197,9 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
         : 'chemistry-test-maker';
 
     const baseItems: CommandItem[] = [
-      // 1. Navigation / Views
       {
         id: 'nav-topical-active',
-        title: `Open ${activeSubjectLabel} Topical Explorer`,
+        title: `Open ${activeSubjectLabel} Practice Questions`,
         subtitle: 'Browse past paper questions by paper, topic, and year',
         category: 'Navigation / Views',
         keywords: `topicals explorer questions ${activeSubject} browse practice`,
@@ -224,8 +210,8 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
       },
       {
         id: 'nav-test-maker-active',
-        title: `Open ${activeSubjectLabel} Mock Exam Builder`,
-        subtitle: 'Auto-generate or build custom printable PDF mock exams',
+        title: `Open ${activeSubjectLabel} Test Maker`,
+        subtitle: 'Build or generate printable PDF mock papers',
         category: 'Navigation / Views',
         keywords: `test maker mock exam custom paper print pdf worksheet ${activeSubject}`,
         icon: <FileText className="w-4 h-4" />,
@@ -234,9 +220,20 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
         action: () => executeAndClose(() => onNavigate(testMakerView)),
       },
       {
+        id: 'nav-formulae',
+        title: 'Toggle Formulae & Tables',
+        subtitle: '0580 formulae, Periodic Table, constants & practical notes',
+        category: 'Navigation / Views',
+        keywords: 'data booklet formula sheet tables periodic table constants notes',
+        icon: <BookOpen className="w-4 h-4" />,
+        shortcut: 'D',
+        subjectAccent: activeSubject,
+        action: () => executeAndClose(onToggleDataBooklet),
+      },
+      {
         id: 'nav-home',
-        title: 'Go to Cambridge Portal Dashboard',
-        subtitle: 'Overview of all 5 subjects, specifications & progress telemetry',
+        title: 'Go to Home',
+        subtitle: 'All 5 Cambridge IGCSE subjects and progress overview',
         category: 'Navigation / Views',
         keywords: 'home portal dashboard overview landing switch subjects',
         icon: <Home className="w-4 h-4" />,
@@ -244,103 +241,108 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
         action: () => executeAndClose(() => onNavigate('home')),
       },
 
-      // 2. Subject Switching
+      // Subject Switching
       {
         id: 'switch-maths',
         title: 'Switch to Mathematics (0580)',
-        subtitle: 'Cambridge IGCSE Core & Extended (Papers 1–4, 2025+ Non-Calc)',
+        subtitle: 'Papers 1–4 · Core & Extended (2025+ Non-Calc)',
         category: 'Subject Switching',
         keywords: 'mathematics maths 0580 pure number algebra geometry trig non-calc calc',
         icon: <Sigma className="w-4 h-4 text-[#7E22CE] dark:text-[#C084FC]" />,
-        badge: activeSubject === 'mathematics' ? 'Current' : undefined,
+        badge: currentView !== 'home' && activeSubject === 'mathematics' ? 'Current' : '0580',
         subjectAccent: 'mathematics',
-        action: () => executeAndClose(() => onNavigate('mathematics-topical')),
+        action: () =>
+          executeAndClose(() =>
+            onNavigate(currentView.endsWith('test-maker') ? 'mathematics-test-maker' : 'mathematics-topical')
+          ),
       },
       {
         id: 'switch-physics',
         title: 'Switch to Physics (0625)',
-        subtitle: 'Cambridge IGCSE Core & Extended (Papers 1–4, 6)',
+        subtitle: 'Papers 1–4, 6 · Core & Extended',
         category: 'Subject Switching',
         keywords: 'physics 0625 mechanics thermal waves electricity space atp',
         icon: <Atom className="w-4 h-4 text-[#1D4ED8] dark:text-[#60A5FA]" />,
-        badge: activeSubject === 'physics' ? 'Current' : undefined,
+        badge: currentView !== 'home' && activeSubject === 'physics' ? 'Current' : '0625',
         subjectAccent: 'physics',
-        action: () => executeAndClose(() => onNavigate('physics-topical')),
+        action: () =>
+          executeAndClose(() =>
+            onNavigate(currentView.endsWith('test-maker') ? 'physics-test-maker' : 'physics-topical')
+          ),
       },
       {
         id: 'switch-chemistry',
         title: 'Switch to Chemistry (0620)',
-        subtitle: 'Cambridge IGCSE Core & Extended (Papers 1–4, 6)',
+        subtitle: 'Papers 1–4, 6 · Core & Extended',
         category: 'Subject Switching',
         keywords: 'chemistry 0620 states atoms stoichiometry reactions acids organic atp',
         icon: <FlaskConical className="w-4 h-4 text-[#C2410C] dark:text-[#FB923C]" />,
-        badge: activeSubject === 'chemistry' ? 'Current' : undefined,
+        badge: currentView !== 'home' && activeSubject === 'chemistry' ? 'Current' : '0620',
         subjectAccent: 'chemistry',
-        action: () => executeAndClose(() => onNavigate('chemistry-topical')),
+        action: () =>
+          executeAndClose(() =>
+            onNavigate(currentView.endsWith('test-maker') ? 'chemistry-test-maker' : 'chemistry-topical')
+          ),
       },
       {
         id: 'switch-biology',
         title: 'Switch to Biology (0610)',
-        subtitle: 'Cambridge IGCSE Core & Extended (Papers 1–4, 6)',
+        subtitle: 'Papers 1–4, 6 · Core & Extended',
         category: 'Subject Switching',
         keywords: 'biology 0610 cells organisms nutrition transport genetics ecology atp',
         icon: <Dna className="w-4 h-4 text-[#15803D] dark:text-[#4ADE80]" />,
-        badge: activeSubject === 'biology' ? 'Current' : undefined,
+        badge: currentView !== 'home' && activeSubject === 'biology' ? 'Current' : '0610',
         subjectAccent: 'biology',
-        action: () => executeAndClose(() => onNavigate('biology-topical')),
+        action: () =>
+          executeAndClose(() =>
+            onNavigate(currentView.endsWith('test-maker') ? 'biology-test-maker' : 'biology-topical')
+          ),
       },
       {
         id: 'switch-cs',
         title: 'Switch to Computer Science (0478)',
-        subtitle: 'Cambridge IGCSE 2023–2028 (Paper 1 Systems & Paper 2 Algorithms)',
+        subtitle: 'Paper 1 Systems & Paper 2 Algorithms (2023–2028)',
         category: 'Subject Switching',
         keywords: 'computer science cs 0478 binary hardware networks pseudocode sql logic gates',
         icon: <Cpu className="w-4 h-4 text-[#0F766E] dark:text-[#2DD4BF]" />,
-        badge: activeSubject === 'computer-science' ? 'Current' : undefined,
+        badge: currentView !== 'home' && activeSubject === 'computer-science' ? 'Current' : '0478',
         subjectAccent: 'computer-science',
-        action: () => executeAndClose(() => onNavigate('computer-science-topical')),
+        action: () =>
+          executeAndClose(() =>
+            onNavigate(currentView.endsWith('test-maker') ? 'computer-science-test-maker' : 'computer-science-topical')
+          ),
       },
 
-      // 3. Quick Actions
+      // Quick Actions
       {
-        id: 'action-formulae',
-        title: 'Open Cambridge Formula Sheets & Tables',
-        subtitle: '0580 formulas, Periodic Table, constants & analysis notes',
+        id: 'action-toggle-theme',
+        title: `Switch to ${theme === 'dark' ? 'Light' : 'Dark'} Mode`,
+        subtitle: `Currently using ${theme === 'dark' ? 'Dark' : 'Light'} appearance`,
         category: 'Quick Actions',
-        keywords: 'data booklet formula sheet tables periodic table constants notes',
-        icon: <BookOpen className="w-4 h-4 text-[#15803D] dark:text-[#4ADE80]" />,
-        shortcut: 'D',
-        action: () => executeAndClose(onToggleDataBooklet),
+        keywords: 'theme dark mode light mode day night color toggle',
+        icon: theme === 'dark' ? <Sun className="w-4 h-4 text-amber-500" /> : <Moon className="w-4 h-4 text-slate-600" />,
+        action: () => executeAndClose(toggleTheme),
       },
       {
         id: 'action-reset-filters',
-        title: 'Reset All Active Filters',
-        subtitle: 'Clear all paper, subtopic, year, and tier filters',
+        title: 'Clear All Active Filters',
+        subtitle: 'Reset paper, subtopic, year, and tier filters',
         category: 'Quick Actions',
         keywords: 'reset clear all filters remove selection',
         icon: <FilterX className="w-4 h-4 text-rose-600 dark:text-rose-400" />,
         action: () => executeAndClose(onResetFilters),
       },
-      {
-        id: 'action-toggle-theme',
-        title: `Switch to ${theme === 'dark' ? 'Light Editorial' : 'Dark'} Mode`,
-        subtitle: `Currently in ${theme === 'dark' ? 'Dark' : 'Light Editorial'} theme`,
-        category: 'Quick Actions',
-        keywords: 'theme dark mode light mode day night color toggle',
-        icon: theme === 'dark' ? <Sun className="w-4 h-4 text-[#FBBF24]" /> : <Moon className="w-4 h-4 text-[var(--ink-secondary)]" />,
-        action: () => executeAndClose(toggleTheme),
-      },
     ];
 
-    if (onToggleMarkScheme) {
+    if (onToggleMarkScheme && currentView.endsWith('-topical')) {
       baseItems.push({
         id: 'action-toggle-ms',
-        title: 'Toggle Mark Scheme Visibility',
-        subtitle: 'Switch between Question Only and Split View (Anti-Spoil)',
+        title: 'Toggle Mark Scheme / Split View',
+        subtitle: 'Show or hide the mark scheme side by side',
         category: 'Quick Actions',
-        keywords: 'mark scheme ms answers show hide toggle reveal',
-        icon: <Eye className="w-4 h-4 text-[var(--ink-secondary)]" />,
-        shortcut: 'Space / M',
+        keywords: 'mark scheme ms answers show hide toggle reveal split',
+        icon: <Eye className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />,
+        shortcut: 'Space',
         action: () => executeAndClose(onToggleMarkScheme),
       });
     }
@@ -348,30 +350,46 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
     if (onToggleBookmarkedOnly) {
       baseItems.push({
         id: 'action-toggle-bookmarks',
-        title: 'Filter Bookmarked Questions Only',
-        subtitle: 'Show only flagged questions saved for revision review',
+        title: 'Filter by Bookmarked Questions',
+        subtitle: 'Show saved questions for revision review',
         category: 'Quick Actions',
         keywords: 'bookmarks starred flagged saved review filter',
         icon: <Bookmark className="w-4 h-4 text-amber-600 dark:text-amber-400" />,
-        shortcut: 'B',
         action: () => executeAndClose(onToggleBookmarkedOnly),
       });
     }
 
-    // 4. Papers & Components
-    const unitItems: CommandItem[] = CANONICAL_UNITS.map((u) => ({
-      id: `unit-${u.code.toLowerCase().replace('/', '-')}`,
-      title: `${u.title}`,
-      subtitle: `Filter to ${u.unit} (${u.code}) in ${u.subject === 'mathematics' ? 'Maths 0580' : u.subject === 'physics' ? 'Physics 0625' : u.subject === 'biology' ? 'Biology 0610' : u.subject === 'computer-science' ? 'CS 0478' : 'Chemistry 0620'}`,
-      category: 'Papers & Components',
-      keywords: `${u.keywords} ${u.code} ${u.title}`,
-      icon: <Layers className="w-4 h-4" />,
-      badge: u.code,
-      subjectAccent: u.subject,
-      action: () => executeAndClose(() => onSelectUnitFilter(u.subject, u.code)),
-    }));
+    const sortedUnits = [...CANONICAL_UNITS].sort((a, b) => {
+      if (a.subject === activeSubject && b.subject !== activeSubject) return -1;
+      if (a.subject !== activeSubject && b.subject === activeSubject) return 1;
+      return 0;
+    });
 
-    return [...baseItems, ...unitItems];
+    for (const u of sortedUnits) {
+      baseItems.push({
+        id: `unit-${u.code.toLowerCase().replace('/', '-')}`,
+        title: u.title,
+        subtitle: `Filter to ${u.unit} (${u.code}) in ${
+          u.subject === 'mathematics'
+            ? 'Maths 0580'
+            : u.subject === 'physics'
+            ? 'Physics 0625'
+            : u.subject === 'biology'
+            ? 'Biology 0610'
+            : u.subject === 'computer-science'
+            ? 'CS 0478'
+            : 'Chemistry 0620'
+        }`,
+        category: 'Papers & Components',
+        keywords: `${u.keywords} ${u.code} ${u.title}`,
+        icon: <Layers className="w-4 h-4" />,
+        badge: u.code,
+        subjectAccent: u.subject,
+        action: () => executeAndClose(() => onSelectUnitFilter(u.subject, u.code)),
+      });
+    }
+
+    return baseItems;
   }, [
     activeSubject,
     currentView,
@@ -386,202 +404,305 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
     executeAndClose,
   ]);
 
-  // Dynamic question search across loaded questions
-  const dynamicQuestionCommands = useMemo<CommandItem[]>(() => {
-    if (!onSelectQuestion) return [];
+  const filteredItems = useMemo<CommandItem[]>(() => {
     const trimmed = query.trim().toLowerCase();
-    if (trimmed.length < 2) return [];
+    if (!trimmed) {
+      return allCommands.filter(
+        (item) => item.category !== 'Papers & Components' || item.subjectAccent === activeSubject
+      );
+    }
 
-    const activePool =
-      activeSubject === 'mathematics'
-        ? mathQuestions
-        : activeSubject === 'physics'
-        ? physQuestions
-        : activeSubject === 'biology'
-        ? bioQuestions
-        : activeSubject === 'computer-science'
-        ? csQuestions
-        : chemQuestions;
+    const terms = trimmed.split(/\s+/).filter(Boolean);
+    const matchedBase = allCommands.filter((item) => {
+      const haystack = `${item.title} ${item.subtitle || ''} ${item.keywords} ${item.badge || ''}`.toLowerCase();
+      return terms.every((t) => haystack.includes(t));
+    });
 
-    if (!activePool || activePool.length === 0) return [];
+    const matchedQuestions: CommandItem[] = [];
+    if (trimmed.length >= 2 && onSelectQuestion) {
+      const pools: Array<{ subject: Subject; list: QuestionItem[] | null | undefined }> = [
+        {
+          subject: activeSubject,
+          list:
+            activeSubject === 'mathematics'
+              ? mathQuestions
+              : activeSubject === 'physics'
+              ? physQuestions
+              : activeSubject === 'biology'
+              ? bioQuestions
+              : activeSubject === 'computer-science'
+              ? csQuestions
+              : chemQuestions,
+        },
+        { subject: 'mathematics', list: activeSubject !== 'mathematics' ? mathQuestions : null },
+        { subject: 'physics', list: activeSubject !== 'physics' ? physQuestions : null },
+        { subject: 'chemistry', list: activeSubject !== 'chemistry' ? chemQuestions : null },
+        { subject: 'biology', list: activeSubject !== 'biology' ? bioQuestions : null },
+        { subject: 'computer-science', list: activeSubject !== 'computer-science' ? csQuestions : null },
+      ];
 
-    const matches: CommandItem[] = [];
-    for (const q of activePool) {
-      const qNum = String(q.questionNumber || q.question_number || '').toLowerCase();
-      const topic = (q.topic || '').toLowerCase();
-      const subtopic = (q.subtopic || '').toLowerCase();
-      const id = q.id.toLowerCase();
-
-      if (qNum.includes(trimmed) || topic.includes(trimmed) || subtopic.includes(trimmed) || id.includes(trimmed)) {
-        matches.push({
-          id: `q-${q.id}`,
-          title: `Question ${q.questionNumber || q.question_number || '1'} (${q.marks || q.total_marks || 1}m) — ${q.subtopic || q.topic || 'Topical Question'}`,
-          subtitle: `${q.id} • ${q.series ? q.series.toUpperCase() : ''}${q.year || ''}`,
-          category: 'Questions',
-          keywords: `${q.id} ${qNum} ${topic} ${subtopic}`,
-          icon: <Sparkles className="w-4 h-4" style={{ color: 'var(--subject-accent)' }} />,
-          badge: `${q.marks || q.total_marks || 1}m`,
-          subjectAccent: activeSubject,
-          action: () => executeAndClose(() => onSelectQuestion(activeSubject, q.id)),
-        });
-        if (matches.length >= 10) break;
+      for (const pool of pools) {
+        if (!pool.list) continue;
+        for (const q of pool.list) {
+          if (matchedQuestions.length >= 8) break;
+          const qNum = String(q.questionNumber || q.question_number || '1');
+          const searchTarget = `${q.id} Q${qNum} ${q.topic || ''} ${q.subtopic || ''} ${q.series || ''}${q.year || ''}`.toLowerCase();
+          if (terms.every((t) => searchTarget.includes(t))) {
+            const marks = q.marks || q.total_marks || 1;
+            matchedQuestions.push({
+              id: `q-${pool.subject}-${q.id}`,
+              title: `${q.id} · Q${qNum}`,
+              subtitle: `${q.subtopic || q.topic || 'Question'} (${marks}m)`,
+              category: 'Questions',
+              keywords: searchTarget,
+              icon: <FileText className="w-4 h-4" />,
+              badge: `${marks}m`,
+              subjectAccent: pool.subject,
+              action: () => executeAndClose(() => onSelectQuestion(pool.subject, q.id)),
+            });
+          }
+        }
       }
     }
 
-    return matches;
-  }, [query, activeSubject, mathQuestions, physQuestions, chemQuestions, bioQuestions, csQuestions, onSelectQuestion, executeAndClose]);
+    return [...matchedBase, ...matchedQuestions];
+  }, [
+    query,
+    allCommands,
+    activeSubject,
+    mathQuestions,
+    physQuestions,
+    chemQuestions,
+    bioQuestions,
+    csQuestions,
+    onSelectQuestion,
+    executeAndClose,
+  ]);
 
-  // Filter commands by search query
-  const filteredCommands = useMemo(() => {
-    const trimmed = query.trim().toLowerCase();
-    if (!trimmed) {
-      return allCommands;
+  const groupedSections = useMemo(() => {
+    const order: CommandCategory[] = [
+      'Navigation / Views',
+      'Subject Switching',
+      'Quick Actions',
+      'Papers & Components',
+      'Questions',
+    ];
+    const sections: Array<{ category: CommandCategory; items: Array<{ item: CommandItem; flatIndex: number }> }> = [];
+    let runningIndex = 0;
+
+    for (const cat of order) {
+      const catItems = filteredItems.filter((i) => i.category === cat);
+      if (catItems.length > 0) {
+        sections.push({
+          category: cat,
+          items: catItems.map((item) => ({
+            item,
+            flatIndex: runningIndex++,
+          })),
+        });
+      }
     }
 
-    const staticMatches = allCommands.filter((cmd) => {
-      return (
-        cmd.title.toLowerCase().includes(trimmed) ||
-        (cmd.subtitle && cmd.subtitle.toLowerCase().includes(trimmed)) ||
-        cmd.keywords.toLowerCase().includes(trimmed)
-      );
-    });
+    return { sections, totalCount: runningIndex };
+  }, [filteredItems]);
 
-    return [...dynamicQuestionCommands, ...staticMatches];
-  }, [query, allCommands, dynamicQuestionCommands]);
+  const flatOrderedItems = useMemo(
+    () => groupedSections.sections.flatMap((s) => s.items.map((x) => x.item)),
+    [groupedSections]
+  );
 
-  // Reset selectedIndex when results change
   useEffect(() => {
     setSelectedIndex(0);
-  }, [filteredCommands]);
+  }, [query]);
 
-  // Keyboard navigation within results
-  const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
+  useEffect(() => {
+    const el = itemRefs.current[selectedIndex];
+    if (el) {
+      el.scrollIntoView({ block: 'nearest' });
+    }
+  }, [selectedIndex]);
+
+  const handleModalKeyDown = (e: React.KeyboardEvent) => {
     if (e.key === 'ArrowDown') {
       e.preventDefault();
-      setSelectedIndex((prev) => (prev < filteredCommands.length - 1 ? prev + 1 : 0));
+      if (flatOrderedItems.length > 0) {
+        setSelectedIndex((prev) => (prev + 1) % flatOrderedItems.length);
+      }
     } else if (e.key === 'ArrowUp') {
       e.preventDefault();
-      setSelectedIndex((prev) => (prev > 0 ? prev - 1 : filteredCommands.length - 1));
+      if (flatOrderedItems.length > 0) {
+        setSelectedIndex((prev) => (prev - 1 + flatOrderedItems.length) % flatOrderedItems.length);
+      }
     } else if (e.key === 'Enter') {
       e.preventDefault();
-      if (filteredCommands[selectedIndex]) {
-        filteredCommands[selectedIndex].action();
+      const target = flatOrderedItems[selectedIndex];
+      if (target) {
+        target.action();
       }
     }
   };
 
   if (!isOpen) return null;
 
+  const subjectTheme = getCanonicalSubjectTheme(activeSubject);
+
   return (
     <div
-      className="fixed inset-0 z-[100] bg-slate-950/50 flex items-start justify-center pt-16 sm:pt-24 px-3 sm:px-4"
+      role="dialog"
+      aria-modal="true"
+      aria-label="Command Palette"
+      className="fixed inset-0 z-[100] bg-slate-950/50 flex items-start justify-center pt-[10vh] sm:pt-[13vh] px-3 sm:px-4 select-none"
       onClick={onClose}
+      onKeyDown={handleModalKeyDown}
     >
       <div
-        className="w-full max-w-2xl bg-[var(--bg-surface)] border border-[var(--border-hairline)] rounded-lg overflow-hidden flex flex-col max-h-[75vh]"
+        className="w-full max-w-xl rounded-lg bg-[var(--bg-surface)] border border-[var(--border-hairline)] overflow-hidden flex flex-col relative"
         style={{ boxShadow: 'var(--shadow-popover)' }}
         onClick={(e) => e.stopPropagation()}
       >
-        {/* Search Header */}
-        <div className="h-14 px-4 border-b border-[var(--border-hairline)] flex items-center gap-3 shrink-0">
-          <Search className="w-4 h-4 text-[var(--ink-muted)] shrink-0" />
+        {/* Top Subject Accent Rule */}
+        <div
+          className="h-[2px] w-full pointer-events-none shrink-0"
+          style={{ backgroundColor: 'var(--subject-accent)' }}
+        />
+
+        {/* Search Input Header */}
+        <div className="px-4 py-3 border-b border-[var(--border-hairline)] flex items-center gap-3 bg-[var(--bg-surface)]">
+          <Search className={`w-4 h-4 shrink-0 ${subjectTheme.textClass}`} />
           <input
             ref={inputRef}
             type="text"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            onKeyDown={handleKeyDown}
-            placeholder="Type a command, subject, paper (e.g. 0580/22, Vectors), or keyword..."
-            className="flex-1 bg-transparent text-sm text-[var(--ink-primary)] placeholder-[var(--ink-caption)] focus:outline-none"
+            placeholder="Type a command, subject, or paper (e.g. 0580/22, Vectors)..."
+            className="flex-1 bg-transparent text-sm text-[var(--ink-primary)] placeholder:text-[var(--ink-muted)] focus:outline-none"
+            autoComplete="off"
+            spellCheck={false}
           />
           {query && (
             <button
               type="button"
-              onClick={() => setQuery('')}
-              className="p-1 rounded-md text-[var(--ink-muted)] hover:text-[var(--ink-primary)]"
+              onClick={() => {
+                setQuery('');
+                inputRef.current?.focus();
+              }}
+              aria-label="Clear search query"
+              className="p-1 rounded text-[var(--ink-muted)] hover:text-[var(--ink-primary)] hover:bg-[var(--bg-subtle)] transition-colors"
+              title="Clear search"
             >
               <X className="w-3.5 h-3.5" />
             </button>
           )}
-          <kbd className="kbd-keycap shrink-0">Esc</kbd>
+          <span className="text-[11px] font-mono tabular-nums px-2 py-0.5 rounded bg-[var(--bg-inset)] border border-[var(--border-hairline)] text-[var(--ink-muted)] shrink-0">
+            {groupedSections.totalCount} {groupedSections.totalCount === 1 ? 'hit' : 'hits'}
+          </span>
         </div>
 
-        {/* Command List Body */}
-        <div className="flex-1 overflow-y-auto p-2 space-y-1">
-          {filteredCommands.length === 0 ? (
-            <div className="p-8 text-center text-[var(--ink-muted)]">
-              <Search className="w-8 h-8 mx-auto mb-2 opacity-40" />
-              <p className="text-xs font-semibold text-[var(--ink-primary)]">No commands found</p>
-              <p className="text-[11px] text-[var(--ink-muted)] mt-1">Try searching for a subject, paper, or keyword</p>
+        {/* Results List */}
+        <div className="max-h-[62vh] sm:max-h-[420px] overflow-y-auto p-2 pb-4 space-y-3 bg-[var(--bg-paper)]">
+          {groupedSections.sections.length === 0 ? (
+            <div className="py-12 px-4 text-center">
+              <p className="text-xs font-semibold text-[var(--ink-secondary)]">
+                No matching commands or papers for &ldquo;{query}&rdquo;
+              </p>
+              <p className="text-[11px] text-[var(--ink-muted)] mt-1">
+                Try searching for papers like <span className="font-mono">0580/22</span>,{' '}
+                <span className="font-mono">0625</span>, or views like{' '}
+                <span className="font-mono">Test Maker</span>.
+              </p>
             </div>
           ) : (
-            filteredCommands.map((cmd, idx) => {
-              const isSelected = idx === selectedIndex;
-              const accentStyle = cmd.subjectAccent ? getCanonicalSubjectTheme(cmd.subjectAccent) : null;
-              return (
-                <button
-                  key={cmd.id}
-                  ref={(el) => {
-                    itemRefs.current[idx] = el;
-                  }}
-                  type="button"
-                  onClick={cmd.action}
-                  onMouseEnter={() => setSelectedIndex(idx)}
-                  className={`w-full flex items-center justify-between gap-3 px-3 py-2.5 rounded-lg text-left transition-colors border ${
-                    isSelected
-                      ? accentStyle
-                        ? `${accentStyle.selectedCardClass} text-[var(--ink-primary)]`
-                        : 'bg-[var(--bg-inset)] border-[var(--border-strong)] text-[var(--ink-primary)]'
-                      : 'hover:bg-[var(--bg-inset)] text-[var(--ink-secondary)] border-transparent'
-                  }`}
-                >
-                  <div className="flex items-center gap-3 min-w-0 flex-1">
-                    <div className="p-2 rounded-md bg-[var(--bg-inset)] border border-[var(--border-hairline)] text-[var(--ink-primary)] shrink-0">
-                      {cmd.icon}
-                    </div>
-                    <div className="min-w-0 flex-1">
-                      <div className="flex items-center gap-2">
-                        <span className="text-xs font-semibold truncate">{cmd.title}</span>
-                        {cmd.badge && (
-                          <span className="text-[10px] font-mono tabular-nums px-1.5 py-0.5 rounded bg-[var(--bg-inset)] border border-[var(--border-hairline)] text-[var(--ink-secondary)]">
-                            {cmd.badge}
-                          </span>
-                        )}
-                      </div>
-                      {cmd.subtitle && (
-                        <p className="text-[11px] text-[var(--ink-muted)] truncate mt-0.5">
-                          {cmd.subtitle}
-                        </p>
-                      )}
-                    </div>
-                  </div>
+            groupedSections.sections.map((section) => (
+              <div key={section.category} className="space-y-1">
+                <div className="px-2.5 py-1 text-[10px] font-semibold uppercase tracking-[0.06em] text-[var(--ink-muted)] flex items-center justify-between">
+                  <span>{section.category}</span>
+                  <span className="font-mono tabular-nums text-[10px] opacity-80">
+                    {section.items.length}
+                  </span>
+                </div>
+                <div className="space-y-0.5">
+                  {section.items.map(({ item, flatIndex }) => {
+                    const isSelected = flatIndex === selectedIndex;
+                    const accentStyle = item.subjectAccent
+                      ? getCanonicalSubjectTheme(item.subjectAccent)
+                      : subjectTheme;
+                    return (
+                      <button
+                        key={item.id}
+                        ref={(el) => {
+                          itemRefs.current[flatIndex] = el;
+                        }}
+                        type="button"
+                        onMouseEnter={() => setSelectedIndex(flatIndex)}
+                        onClick={item.action}
+                        className={`w-full flex items-center justify-between gap-3 px-2.5 py-2 rounded-md text-left border transition-colors ${
+                          isSelected
+                            ? `${accentStyle.selectedCardClass} text-[var(--ink-primary)]`
+                            : 'border-transparent text-[var(--ink-secondary)] hover:bg-[var(--bg-surface)]'
+                        }`}
+                      >
+                        <div className="flex items-center gap-2.5 min-w-0 flex-1">
+                          <div
+                            className={`w-7 h-7 rounded-md flex items-center justify-center border shrink-0 transition-colors ${
+                              isSelected
+                                ? accentStyle.badgeClass
+                                : 'bg-[var(--bg-inset)] border-[var(--border-hairline)] text-[var(--ink-muted)]'
+                            }`}
+                          >
+                            {item.icon}
+                          </div>
+                          <div className="min-w-0 flex-1">
+                            <div className="text-xs font-semibold text-[var(--ink-primary)] truncate flex items-center gap-2">
+                              <span className="truncate">{item.title}</span>
+                            </div>
+                            {item.subtitle && (
+                              <div className="text-[11px] text-[var(--ink-muted)] truncate">
+                                {item.subtitle}
+                              </div>
+                            )}
+                          </div>
+                        </div>
 
-                  {cmd.shortcut && (
-                    <kbd className="kbd-keycap text-[10px] shrink-0">{cmd.shortcut}</kbd>
-                  )}
-                  {isSelected && (
-                    <CornerDownLeft className="w-3.5 h-3.5 text-[var(--ink-muted)] shrink-0" />
-                  )}
-                </button>
-              );
-            })
+                        <div className="flex items-center gap-1.5 shrink-0">
+                          {item.badge && (
+                            <span className="text-[10px] font-mono tabular-nums font-semibold px-1.5 py-0.5 rounded bg-[var(--bg-inset)] border border-[var(--border-hairline)] text-[var(--ink-secondary)]">
+                              {item.badge}
+                            </span>
+                          )}
+                          {item.shortcut && <kbd className="kbd-keycap">{item.shortcut}</kbd>}
+                          {isSelected && (
+                            <CornerDownLeft className={`w-3.5 h-3.5 ml-0.5 ${subjectTheme.textClass}`} />
+                          )}
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            ))
           )}
         </div>
 
-        {/* Footer */}
-        <div className="h-9 px-4 border-t border-[var(--border-hairline)] bg-[var(--bg-inset)] flex items-center justify-between text-[11px] text-[var(--ink-muted)] shrink-0">
+        {/* Footer Hints Bar */}
+        <div className="px-4 py-2 border-t border-[var(--border-hairline)] bg-[var(--bg-surface)] flex items-center justify-between text-[11px] text-[var(--ink-muted)]">
           <div className="flex items-center gap-3">
-            <span>
-              <kbd className="kbd-keycap mr-1">↑</kbd>
-              <kbd className="kbd-keycap mr-1">↓</kbd>
-              Navigate
+            <span className="inline-flex items-center gap-1">
+              <kbd className="kbd-keycap">&uarr;</kbd>
+              <kbd className="kbd-keycap">&darr;</kbd>
+              <span className="ml-0.5">Navigate</span>
             </span>
-            <span>
-              <kbd className="kbd-keycap mr-1">↵</kbd>
-              Select
+            <span className="inline-flex items-center gap-1">
+              <kbd className="kbd-keycap">&crarr;</kbd>
+              <span className="ml-0.5">Select</span>
+            </span>
+            <span className="inline-flex items-center gap-1">
+              <kbd className="kbd-keycap">Esc</kbd>
+              <span className="ml-0.5">Close</span>
             </span>
           </div>
-          <span>Cambridge IGCSE Commands</span>
+          <span className="hidden sm:inline font-mono tabular-nums text-[10px] text-[var(--ink-muted)]">
+            Cambridge IGCSE Command Palette
+          </span>
         </div>
       </div>
     </div>

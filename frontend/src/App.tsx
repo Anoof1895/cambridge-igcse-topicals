@@ -6,7 +6,6 @@ import { buildStaticSubtopicHierarchy } from './constants/taxonomy';
 import { getQuestionType } from './utils/questionClassification';
 import { QuestionList, sortQuestionsLatestFirst, getCambridgeMetadata } from './components/QuestionList';
 import { CanvasErrorBoundary } from './components/CanvasErrorBoundary';
-import { AmbientBackground } from './components/AmbientBackground';
 import { DataBookletDrawer } from './components/DataBookletDrawer';
 import { AuthModal } from './components/AuthModal';
 import { CommandPalette } from './components/CommandPalette';
@@ -1300,22 +1299,14 @@ export const App: React.FC = () => {
     return filteredQuestions.reduce((sum, q) => sum + (q.marks ?? q.total_marks ?? 0), 0);
   }, [filteredQuestions]);
 
-  const accentSpotlight = useMemo(() => {
-    switch (activeSubject) {
-      case 'mathematics':
-        return 'rgba(126, 34, 206, 0.06)';
-      case 'physics':
-        return 'rgba(29, 78, 216, 0.06)';
-      case 'chemistry':
-        return 'rgba(194, 65, 12, 0.06)';
-      case 'biology':
-        return 'rgba(21, 128, 61, 0.06)';
-      case 'computer-science':
-        return 'rgba(15, 118, 110, 0.06)';
-      default:
-        return 'rgba(194, 65, 12, 0.06)';
+  const subjectBookmarksCount = useMemo(() => {
+    if (!bookmarks || bookmarks.size === 0 || questions.length === 0) return 0;
+    let count = 0;
+    for (const q of questions) {
+      if (bookmarks.has(q.id)) count++;
     }
-  }, [activeSubject]);
+    return count;
+  }, [bookmarks, questions]);
 
   const isSubjectLoading = currentView !== 'home' && (
     loadingSubject === activeSubject ||
@@ -1328,13 +1319,8 @@ export const App: React.FC = () => {
 
   return (
     <div
-      className="h-screen w-screen min-h-screen overflow-hidden bg-[var(--bg-paper)] text-[var(--ink-primary)] flex flex-col relative transition-colors"
-      style={{
-        '--accent-spotlight': accentSpotlight,
-      } as React.CSSProperties}
+      className="h-screen w-screen min-h-screen overflow-hidden bg-[var(--bg-paper)] text-[var(--ink-primary)] flex flex-col relative"
     >
-      <AmbientBackground />
-
       {/* Top Application Navbar */}
       <AppNavbar
         currentView={currentView}
@@ -1355,7 +1341,7 @@ export const App: React.FC = () => {
         <div className="flex-1 flex flex-col items-center justify-center bg-transparent text-[var(--ink-muted)] gap-3 relative z-10">
           <Loader2 className="w-8 h-8 animate-spin" style={{ color: 'var(--subject-accent)' }} />
           <p className="text-sm font-medium">
-            Loading Cambridge IGCSE {activeSubject === 'mathematics' ? 'Mathematics (0580)' : activeSubject === 'physics' ? 'Physics (0625)' : activeSubject === 'biology' ? 'Biology (0610)' : activeSubject === 'computer-science' ? 'Computer Science (0478)' : 'Chemistry (0620)'} questions...
+            Loading {activeSubject === 'mathematics' ? 'Mathematics' : activeSubject === 'physics' ? 'Physics' : activeSubject === 'biology' ? 'Biology' : activeSubject === 'computer-science' ? 'Computer Science' : 'Chemistry'} questions...
           </p>
         </div>
       ) : datasetError && currentView !== 'home' && questions.length === 0 ? (
@@ -1380,14 +1366,19 @@ export const App: React.FC = () => {
                 mathematicsQuestions={mathQuestions || []}
                 biologyQuestions={bioQuestions || []}
                 csQuestions={csQuestions || []}
+                onOpenCommandPalette={() => setIsCommandPaletteOpen(true)}
+                onOpenDataBooklet={() => setIsDataBookletOpen(true)}
               />
             </React.Suspense>
           )}
 
           {currentView.endsWith('-test-maker') && (
             <div className={`flex-1 min-h-0 w-full overflow-hidden flex flex-col relative transition-[margin] duration-200 ${
-              isDataBookletOpen ? (isDataBookletExpanded ? '2xl:mr-[960px] md:mr-[500px] lg:mr-[560px]' : 'md:mr-[500px] lg:mr-[560px]') : ''
+              isDataBookletOpen ? (isDataBookletExpanded ? '2xl:mr-[960px]' : '2xl:mr-[560px]') : ''
             }`}>
+              <h1 className="sr-only">
+                Cambridge IGCSE {activeSubject} Test Maker
+              </h1>
               <CanvasErrorBoundary onResetFilters={handleResetFilters}>
                 <React.Suspense fallback={<ViewLoadingFallback />}>
                   <TestMakerPage
@@ -1409,8 +1400,11 @@ export const App: React.FC = () => {
 
           {currentView.endsWith('-topical') && (
             <div className={`flex-1 min-h-0 w-full overflow-visible flex flex-col relative transition-[margin] duration-200 ${
-              isDataBookletOpen ? (isDataBookletExpanded ? '2xl:mr-[960px] md:mr-[500px] lg:mr-[560px]' : 'md:mr-[500px] lg:mr-[560px]') : ''
+              isDataBookletOpen ? (isDataBookletExpanded ? '2xl:mr-[960px]' : '2xl:mr-[560px]') : ''
             }`}>
+              <h1 className="sr-only">
+                Cambridge IGCSE {activeSubject} Topical Questions
+              </h1>
               {/* Top Filter & Search Bar */}
               <TopBar
                 key={activeSubject}
@@ -1431,6 +1425,8 @@ export const App: React.FC = () => {
               <div className="flex-1 min-h-0 w-full overflow-hidden flex relative">
                 <QuestionList
                   questions={filteredQuestions}
+                  totalQuestionsCount={questions.length}
+                  subjectBookmarksCount={subjectBookmarksCount}
                   selectedQuestionId={activeQuestion?.id || null}
                   onSelectQuestion={(q) => setSelectedQuestionId(q.id)}
                   bookmarks={bookmarks}

@@ -91,9 +91,9 @@ export const McqMarkSchemeCard: React.FC<McqMarkSchemeCardProps> = React.memo(
                 {officialKey}
               </div>
               <div className="min-w-0">
-                <div className="text-[10px] font-bold uppercase tracking-wider text-[var(--ink-muted)]">Official Answer Key</div>
+                <div className="text-[10px] font-semibold uppercase tracking-wider text-[var(--ink-muted)]">Answer Key</div>
                 <div className="font-editorial text-xl font-semibold text-[var(--ink-primary)]">Option {officialKey}</div>
-                <div className="text-[11px] text-[var(--ink-caption)]">Question {questionNumber} · Cambridge mark scheme</div>
+                <div className="text-[11px] text-[var(--ink-caption)]">Question {questionNumber}</div>
               </div>
             </div>
 
@@ -110,11 +110,11 @@ export const McqMarkSchemeCard: React.FC<McqMarkSchemeCardProps> = React.memo(
                   <>
                     <div className="flex items-center gap-2 px-3 py-2 rounded-lg border text-xs font-semibold bg-emerald-50 dark:bg-emerald-950/60 border-emerald-200 dark:border-emerald-500/40 text-emerald-800 dark:text-emerald-200">
                       <CheckCircle2 className="w-4 h-4 shrink-0" />
-                      <span>Correct: your answer matches the key.</span>
+                      <span>Correct — your answer matches the key.</span>
                     </div>
                     <div className="flex gap-2">
                       <AnswerTile label="Your Answer" letter={chosen} tone="good" theme={subjectTheme} />
-                      <AnswerTile label="Official Key" letter={officialKey} tone="accent" theme={subjectTheme} />
+                      <AnswerTile label="Answer Key" letter={officialKey} tone="accent" theme={subjectTheme} />
                     </div>
                   </>
                 )}
@@ -123,12 +123,12 @@ export const McqMarkSchemeCard: React.FC<McqMarkSchemeCardProps> = React.memo(
                     <div className="flex items-center gap-2 px-3 py-2 rounded-lg border text-xs font-semibold bg-rose-50 dark:bg-rose-950/60 border-rose-200 dark:border-rose-500/40 text-rose-800 dark:text-rose-200">
                       <XCircle className="w-4 h-4 shrink-0" />
                       <span>
-                        Mismatch{wrongAttempts > 1 ? ` · ${wrongAttempts} attempts` : ''}: the key is option {officialKey}.
+                        Incorrect{wrongAttempts > 1 ? ` (${wrongAttempts} attempts)` : ''} — the answer is {officialKey}.
                       </span>
                     </div>
                     <div className="flex gap-2">
                       <AnswerTile label="Your Answer" letter={chosen} tone="bad" theme={subjectTheme} />
-                      <AnswerTile label="Official Key" letter={officialKey} tone="accent" theme={subjectTheme} />
+                      <AnswerTile label="Answer Key" letter={officialKey} tone="accent" theme={subjectTheme} />
                     </div>
                   </>
                 )}

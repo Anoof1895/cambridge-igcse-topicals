@@ -53,11 +53,6 @@ import { getMcqAnswerKey, hasRenderableMcqKey, formatSessionLabel } from '../uti
 import { resolveQuestionImageUrl, resolveMarkSchemeImageUrl } from '../utils/imageUrl';
 import { useProgress } from '../context/ProgressContext';
 import {
-  handleSpotlightMove,
-  handleSpotlightLeave,
-  getSubjectSpotlightStyle,
-} from '../utils/spotlight';
-import {
   autoGenerateExam,
   fisherYatesShuffle,
   ExamStructure,
@@ -93,9 +88,9 @@ const DEFAULT_EXAM_TITLES: Record<Subject, string> = {
 };
 
 const TARGET_PRESETS = [
-  { marks: 20, label: '20 pts', desc: 'Quiz' },
-  { marks: 40, label: '40 pts', desc: 'Homework' },
-  { marks: 50, label: '50 pts', desc: 'Test' },
+  { marks: 20, label: '20m', desc: 'Quiz' },
+  { marks: 40, label: '40m', desc: 'Homework' },
+  { marks: 50, label: '50m', desc: 'Test' },
 ];
 
 export const TestMakerPage: React.FC<TestMakerPageProps> = ({
@@ -778,15 +773,15 @@ export const TestMakerPage: React.FC<TestMakerPageProps> = ({
         return;
       }
 
-      // ArrowRight / ArrowDown / k / K: Next question in the filtered list
-      if (e.key === 'ArrowRight' || e.key === 'ArrowDown' || e.key === 'k' || e.key === 'K') {
+      // ArrowRight / ArrowDown / j / J: Next question in the filtered list
+      if (e.key === 'ArrowRight' || e.key === 'ArrowDown' || e.key === 'j' || e.key === 'J') {
         e.preventDefault();
         goToNextQuestion();
         return;
       }
 
-      // ArrowLeft / ArrowUp / j / J: Previous question in the filtered list
-      if (e.key === 'ArrowLeft' || e.key === 'ArrowUp' || e.key === 'j' || e.key === 'J') {
+      // ArrowLeft / ArrowUp / k / K: Previous question in the filtered list
+      if (e.key === 'ArrowLeft' || e.key === 'ArrowUp' || e.key === 'k' || e.key === 'K') {
         e.preventDefault();
         goToPrevQuestion();
         return;
@@ -941,12 +936,12 @@ export const TestMakerPage: React.FC<TestMakerPageProps> = ({
       if (relaxedConstraints.length > 0 || actualMarks !== preset.targetMarks) {
         const reasonText =
           relaxedConstraints.length > 0
-            ? `Relaxed soft constraints: ${relaxedConstraints.join(', ')}`
-            : `Closest valid total: ${actualMarks}m / ${preset.targetMarks}m (hard constraints preserved)`;
+            ? `Adjusted filters slightly: ${relaxedConstraints.join(', ')}`
+            : `Closest match: ${actualMarks}m / ${preset.targetMarks}m`;
         showGeneratorWarning(reasonText);
       }
     } else {
-      showGeneratorWarning('No questions matched hard constraints for this preset.');
+      showGeneratorWarning('Not enough matching questions for this preset.');
     }
   };
 
@@ -985,7 +980,7 @@ export const TestMakerPage: React.FC<TestMakerPageProps> = ({
     });
 
     if (selected.length === 0) {
-      showGeneratorWarning('Could not match remaining questions without violating hard constraints.');
+      showGeneratorWarning('Not enough remaining questions match your filters.');
       return;
     }
 
@@ -998,8 +993,8 @@ export const TestMakerPage: React.FC<TestMakerPageProps> = ({
     if (relaxedConstraints.length > 0 || actualMarks !== neededMarks) {
       const reasonText =
         relaxedConstraints.length > 0
-          ? `Relaxed soft constraints: ${relaxedConstraints.join(', ')}`
-          : `Added closest valid total (+${actualMarks}m / +${neededMarks}m) while preserving hard constraints.`;
+          ? `Adjusted filters slightly: ${relaxedConstraints.join(', ')}`
+          : `Added closest match (+${actualMarks}m / +${neededMarks}m).`;
       showGeneratorWarning(reasonText);
     }
   };
@@ -1034,7 +1029,7 @@ export const TestMakerPage: React.FC<TestMakerPageProps> = ({
     });
 
     if (selected.length === 0) {
-      showGeneratorWarning('Could not match questions without violating hard constraints.');
+      showGeneratorWarning('Not enough matching questions for those filters.');
       return;
     }
 
@@ -1049,8 +1044,8 @@ export const TestMakerPage: React.FC<TestMakerPageProps> = ({
     if (relaxedConstraints.length > 0 || actualMarks !== targetMarks) {
       const reasonText =
         relaxedConstraints.length > 0
-          ? `Relaxed soft constraints: ${relaxedConstraints.join(', ')}`
-          : `Closest valid total (${actualMarks}m / ${targetMarks}m) — hard constraints preserved.`;
+          ? `Adjusted filters slightly: ${relaxedConstraints.join(', ')}`
+          : `Closest match (${actualMarks}m / ${targetMarks}m).`;
       showGeneratorWarning(reasonText);
     }
   };
@@ -1150,7 +1145,7 @@ export const TestMakerPage: React.FC<TestMakerPageProps> = ({
       });
     } catch (err) {
       console.error(err);
-      alert('Failed to generate Question Paper PDF. Check console for details.');
+      showGeneratorWarning('Failed to generate Question Paper PDF. Please try again.');
     } finally {
       setIsExportingQP(false);
       setExportStatus('');
@@ -1173,7 +1168,7 @@ export const TestMakerPage: React.FC<TestMakerPageProps> = ({
       });
     } catch (err) {
       console.error(err);
-      alert('Failed to generate Mark Scheme PDF. Check console for details.');
+      showGeneratorWarning('Failed to generate Mark Scheme PDF. Please try again.');
     } finally {
       setIsExportingMS(false);
       setExportStatus('');
@@ -1659,17 +1654,21 @@ export const TestMakerPage: React.FC<TestMakerPageProps> = ({
               return (
                 <div
                   key={q.id}
-                  onPointerMove={handleSpotlightMove}
-                  onPointerLeave={handleSpotlightLeave}
-                  style={
-                    isSelected
-                      ? { ...getSubjectSpotlightStyle(activeSubject, 280), borderLeftColor: 'var(--subject-accent)' }
-                      : getSubjectSpotlightStyle(activeSubject, 280)
-                  }
+                  role="button"
+                  tabIndex={0}
                   onClick={() => setPreviewQuestionId(q.id)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.preventDefault();
+                      setPreviewQuestionId(q.id);
+                    }
+                  }}
+                  style={isSelected ? { borderLeftColor: 'var(--subject-accent)' } : undefined}
                   className={`p-2.5 rounded-lg cursor-pointer transition-colors border ${
                     isSelected
                       ? 'bg-[var(--subject-bg)] border-[var(--subject-border)] border-l-[3px]'
+                      : isInCart
+                      ? 'bg-emerald-50/70 dark:bg-emerald-950/20 border-emerald-200 dark:border-emerald-800/60 border-l-[3px] border-l-emerald-600 dark:border-l-emerald-500 hover:bg-emerald-50 dark:hover:bg-emerald-950/30'
                       : 'bg-[var(--bg-surface)] hover:bg-[var(--bg-inset)] border-[var(--border-hairline)] hover:border-[var(--border-strong)]'
                   }`}
                 >
@@ -1812,7 +1811,7 @@ export const TestMakerPage: React.FC<TestMakerPageProps> = ({
                   type="button"
                   onClick={goToNextQuestion}
                   disabled={filteredPool.length <= 1}
-                  title="Next question (Arrow Right, Arrow Down, k)"
+                  title="Next question (Arrow Right, Arrow Down, j)"
                   className="w-7 h-7 flex items-center justify-center rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-surface)] hover:bg-[var(--bg-inset)] text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] disabled:opacity-30 disabled:pointer-events-none transition-colors active:scale-95 shrink-0"
                 >
                   <ChevronRight className="w-4 h-4" />
@@ -1836,8 +1835,8 @@ export const TestMakerPage: React.FC<TestMakerPageProps> = ({
                   : `Q${previewQNum}`}
               </span>
 
-              {/* Calculator Pill */}
-              {previewMeta && (
+              {/* Calculator Pill (Mathematics 0580 only) */}
+              {isMath && previewMeta && (
                 <span
                   className={`hidden sm:inline-flex px-1.5 sm:px-2 py-0.5 rounded text-[10px] sm:text-[10.5px] font-mono font-semibold border shrink-0 whitespace-nowrap transition-colors ${
                     previewMeta.isNonCalc
@@ -1852,7 +1851,7 @@ export const TestMakerPage: React.FC<TestMakerPageProps> = ({
 
               {/* Tier Badge */}
               {previewMeta?.tier && (
-                <span className="hidden md:inline-flex px-1.5 py-0.5 rounded text-[10px] font-semibold uppercase tracking-wider bg-[var(--bg-inset)] text-[var(--ink-secondary)] border border-[var(--border-hairline)] shrink-0 whitespace-nowrap capitalize">
+                <span className="hidden md:inline-flex px-1.5 py-0.5 rounded text-[10px] font-semibold bg-[var(--bg-inset)] text-[var(--ink-secondary)] border border-[var(--border-hairline)] shrink-0 whitespace-nowrap capitalize">
                   {previewMeta.tier}
                 </span>
               )}
@@ -1945,7 +1944,7 @@ export const TestMakerPage: React.FC<TestMakerPageProps> = ({
                   <>
                     <Plus className="w-3.5 h-3.5 shrink-0" />
                     <span className="2xl:hidden">Add</span>
-                    <span className="hidden 2xl:inline">Add to Quiz</span>
+                    <span className="hidden 2xl:inline">Add to Test</span>
                     <span className="hidden 2xl:inline-block text-[10px] font-mono font-normal opacity-80 px-1 py-0.2 rounded border border-current/25 select-none">
                       A
                     </span>
@@ -1990,8 +1989,8 @@ export const TestMakerPage: React.FC<TestMakerPageProps> = ({
                         : 'orange'
                     }
                     activeSubject={activeSubject}
-                    placeholderTitle="Question Image"
-                    placeholderMessage="Question crop image is loading or not indexed."
+                    placeholderTitle="Question image unavailable"
+                    placeholderMessage="Couldn't load this question image."
                     enableAnnotation={true}
                     questionId={activePreviewQuestion.id}
                     paperCitation={
@@ -2026,12 +2025,11 @@ export const TestMakerPage: React.FC<TestMakerPageProps> = ({
                   ) : (
                     <ImageCanvas
                       src={resolveMarkSchemeImageUrl(activePreviewQuestion)}
-                      title={`Mark Scheme: Q${previewQNum}`}
-                      badgeText="Answers"
+                      title={`Mark Scheme · Q${previewQNum}`}
                       badgeColor="emerald"
                       activeSubject={activeSubject}
-                      placeholderTitle="Mark Scheme Image"
-                      placeholderMessage="Official mark scheme slice not indexed for this item."
+                      placeholderTitle="Mark scheme unavailable"
+                      placeholderMessage="The mark scheme isn't available for this question."
                       enableAnnotation={true}
                       questionId={`${activePreviewQuestion.id}-ms`}
                       paperCitation={
@@ -2136,9 +2134,9 @@ export const TestMakerPage: React.FC<TestMakerPageProps> = ({
         {/* Cart Top Header: Title & Actions */}
         <div className="p-3 border-b border-[var(--border-hairline)] bg-[var(--bg-surface)] space-y-2 shrink-0">
           <div className="flex items-center justify-between">
-            <h3 className="text-xs font-bold uppercase tracking-wider text-[var(--ink-primary)] flex items-center gap-1.5">
+            <h3 className="text-xs font-semibold text-[var(--ink-primary)] flex items-center gap-1.5">
               <FileText className="w-3.5 h-3.5 text-[var(--subject-accent)]" />
-              Topical Quiz Cart
+              Paper Cart
             </h3>
             <div className="flex items-center gap-1.5">
               {cartQuestionIds.length > 0 && (
@@ -2638,7 +2636,7 @@ export const TestMakerPage: React.FC<TestMakerPageProps> = ({
           >
             <div className="flex items-center gap-1.5">
               <Award className="w-3.5 h-3.5 text-[var(--subject-accent)]" />
-              <span>Official Cambridge Presets</span>
+              <span>Paper Presets</span>
             </div>
             <span className="inline-flex items-center gap-0.5 text-[10px] font-mono font-medium px-1.5 py-0.2 rounded-full bg-[var(--bg-inset)] border border-[var(--border-hairline)] text-[var(--ink-muted)]">
               <span>Full Papers</span>

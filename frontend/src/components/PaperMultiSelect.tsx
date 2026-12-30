@@ -1,6 +1,5 @@
 import React, { useState, useRef, useEffect, useMemo } from 'react';
 import { Layers, ChevronDown, Check, X } from 'lucide-react';
-import { handleSpotlightMove, handleSpotlightLeave } from '../utils/spotlight';
 
 export interface PaperOption {
   paperNum: number;
@@ -31,18 +30,23 @@ export const PaperMultiSelect: React.FC<PaperMultiSelectProps> = ({
   const [isOpen, setIsOpen] = useState(false);
   const popoverRef = useRef<HTMLDivElement>(null);
 
-  // Close when clicking outside
+  // Close when clicking outside or pressing Escape
   useEffect(() => {
     const handleClickOutside = (e: MouseEvent) => {
       if (popoverRef.current && !popoverRef.current.contains(e.target as Node)) {
         setIsOpen(false);
       }
     };
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setIsOpen(false);
+    };
     if (isOpen) {
       document.addEventListener('mousedown', handleClickOutside);
+      window.addEventListener('keydown', handleKeyDown);
     }
     return () => {
       document.removeEventListener('mousedown', handleClickOutside);
+      window.removeEventListener('keydown', handleKeyDown);
     };
   }, [isOpen]);
 
@@ -83,19 +87,18 @@ export const PaperMultiSelect: React.FC<PaperMultiSelectProps> = ({
     <div className={`relative ${fullWidth ? 'w-full' : ''} ${className}`} ref={popoverRef}>
       {/* Trigger Control (sibling clear button avoids nested interactive buttons) */}
       <div
-        onPointerMove={handleSpotlightMove}
-        onPointerLeave={handleSpotlightLeave}
         className={`${
           fullWidth ? 'w-full' : ''
         } flex items-center justify-between gap-1 h-8 rounded-lg border text-xs font-medium transition-colors select-none whitespace-nowrap ${
           selectedPaperNums.length > 0
             ? 'bg-[var(--subject-bg)] border-[var(--subject-border)] text-[var(--subject-accent)] font-semibold'
-            : 'bg-[var(--bg-inset)] hover:border-[var(--border-strong)] border-[var(--border-hairline)] text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]'
+            : 'bg-[var(--bg-surface)] hover:bg-[var(--bg-inset)] hover:border-[var(--border-strong)] border-[var(--border-hairline)] text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]'
         }`}
       >
         <button
           type="button"
           title="Filter by Paper Component"
+          aria-haspopup="listbox"
           aria-expanded={isOpen}
           onClick={() => setIsOpen((prev) => !prev)}
           className="relative z-10 flex items-center justify-between gap-1.5 px-2.5 h-full min-w-0 flex-1 active:scale-[0.98]"

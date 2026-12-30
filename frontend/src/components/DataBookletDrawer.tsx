@@ -269,13 +269,11 @@ export const DataBookletDrawer: React.FC<DataBookletDrawerProps> = ({
 
   if (!isOpen) return null;
 
-  const drawerSubjectTheme = getCanonicalSubjectTheme(subject);
   const mathTheme = getCanonicalSubjectTheme('mathematics');
   const physTheme = getCanonicalSubjectTheme('physics');
   const chemTheme = getCanonicalSubjectTheme('chemistry');
   const bioTheme = getCanonicalSubjectTheme('biology');
   const csTheme = getCanonicalSubjectTheme('computer-science');
-  const subjectCode = drawerSubjectTheme.code;
 
   return (
     <div
@@ -284,8 +282,11 @@ export const DataBookletDrawer: React.FC<DataBookletDrawerProps> = ({
     >
       {/* Drawer Container */}
       <div
+        role="dialog"
+        aria-modal="true"
+        aria-label="Formulae and Tables"
         className={`w-full ${
-          isGridActive ? 'md:w-[92vw] lg:w-[980px] max-w-6xl' : 'sm:w-[500px] md:w-[580px]'
+          isGridActive ? 'md:w-[92vw] lg:w-[960px] max-w-5xl' : 'sm:w-[500px] md:w-[560px]'
         } h-full bg-[var(--bg-surface)] border-l border-[var(--border-hairline)] flex flex-col z-10 select-text transition-[width] pointer-events-auto`}
         style={{ boxShadow: 'var(--shadow-popover)' }}
         onClick={(e) => e.stopPropagation()}
@@ -293,33 +294,29 @@ export const DataBookletDrawer: React.FC<DataBookletDrawerProps> = ({
         {/* Header Bar */}
         <div className="px-4 py-3.5 border-b border-[var(--border-hairline)] bg-[var(--bg-surface)] shrink-0 space-y-3">
           <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2">
-              <div className={`w-8 h-8 rounded-md border flex items-center justify-center ${drawerSubjectTheme.badgeClass}`}>
+            <div className="flex items-center gap-2.5">
+              <div className="w-8 h-8 rounded-md bg-[var(--bg-inset)] border border-[var(--border-hairline)] text-[var(--ink-primary)] flex items-center justify-center">
                 <BookOpen className="w-4 h-4" />
               </div>
               <div>
-                <div className="flex items-center gap-1.5">
-                  <h2 className="font-editorial text-sm font-semibold text-[var(--ink-primary)] tracking-tight">
-                    Cambridge IGCSE Reference
-                  </h2>
-                  <span className={`text-[10px] font-mono font-bold px-1.5 py-0.5 rounded border ${drawerSubjectTheme.badgeClass}`}>
-                    {subjectCode}
-                  </span>
-                </div>
+                <h2 className="font-editorial text-sm font-semibold text-[var(--ink-primary)] tracking-tight">
+                  Formulae &amp; Tables
+                </h2>
                 <p className="text-[11px] text-[var(--ink-muted)]">
-                  Official 2025–2028 formulae, constants &amp; practical notes
+                  Constants, equations, and reference tables
                 </p>
               </div>
             </div>
 
             <div className="flex items-center gap-2">
               <span className="hidden sm:inline-flex items-center kbd-keycap">
-                Press D
+                D
               </span>
               <button
                 type="button"
                 onClick={onClose}
-                className="w-8 h-8 rounded-lg flex items-center justify-center text-[var(--ink-muted)] hover:text-[var(--ink-primary)] hover:bg-[var(--bg-inset)] transition-colors"
+                aria-label="Close Formulae drawer"
+                className="w-8 h-8 rounded-md flex items-center justify-center text-[var(--ink-muted)] hover:text-[var(--ink-primary)] hover:bg-[var(--bg-subtle)] transition-colors"
                 title="Close Drawer (Esc)"
               >
                 <X className="w-4 h-4" />
@@ -424,12 +421,13 @@ export const DataBookletDrawer: React.FC<DataBookletDrawerProps> = ({
               }
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full bg-[var(--bg-inset)] border border-[var(--border-hairline)] rounded-lg pl-9 pr-8 py-2 text-xs text-[var(--ink-primary)] placeholder-[var(--ink-caption)] focus:outline-none focus:border-[var(--border-strong)] transition-colors"
+              className="w-full bg-[var(--bg-inset)] border border-[var(--border-hairline)] rounded-md pl-9 pr-8 py-2 text-xs text-[var(--ink-primary)] placeholder:text-[var(--ink-muted)] focus:outline-none focus:border-[var(--subject-accent)] transition-colors"
             />
             {searchQuery && (
               <button
                 type="button"
                 onClick={() => setSearchQuery('')}
+                aria-label="Clear formula search"
                 className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[var(--ink-muted)] hover:text-[var(--ink-primary)]"
               >
                 <X className="w-3.5 h-3.5" />

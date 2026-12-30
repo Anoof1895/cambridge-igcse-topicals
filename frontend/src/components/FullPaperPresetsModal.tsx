@@ -46,7 +46,7 @@ export const FullPaperPresetsModal: React.FC<FullPaperPresetsModalProps> = ({
       role="dialog"
       aria-modal="true"
       aria-labelledby="presets-modal-title"
-      className="fixed inset-0 z-[70] flex items-center justify-center p-4 bg-slate-950/50"
+      className="fixed inset-0 z-[75] flex items-center justify-center p-4 bg-slate-950/50"
       onClick={onClose}
     >
       <div
@@ -54,6 +54,11 @@ export const FullPaperPresetsModal: React.FC<FullPaperPresetsModalProps> = ({
         style={{ boxShadow: 'var(--shadow-popover)' }}
         onClick={(e) => e.stopPropagation()}
       >
+        <div
+          className="h-[2px] w-full absolute top-0 left-0 right-0"
+          style={{ backgroundColor: 'var(--subject-accent)' }}
+        />
+
         {/* Modal Header */}
         <div className="flex items-start justify-between pb-4 border-b border-[var(--border-hairline)]">
           <div className="flex items-center gap-2.5">
@@ -61,14 +66,11 @@ export const FullPaperPresetsModal: React.FC<FullPaperPresetsModalProps> = ({
               <Award className="w-5 h-5" />
             </div>
             <div>
-              <h3 id="presets-modal-title" className="font-editorial text-lg font-semibold text-[var(--ink-primary)] flex items-center gap-2">
-                <span>Official Cambridge Exam Presets</span>
-                <span className={`text-[10px] font-mono font-semibold px-2 py-0.5 rounded border ${accentClasses.bgLight} ${accentClasses.text} ${accentClasses.border}`}>
-                  Full Paper Mocks
-                </span>
+              <h3 id="presets-modal-title" className="font-editorial text-lg font-semibold text-[var(--ink-primary)]">
+                Paper Presets
               </h3>
               <p className="text-xs text-[var(--ink-muted)] mt-0.5">
-                Generate complete past paper simulations calibrated to official Cambridge mark totals and time allocations.
+                Generate a full-length mock paper matching official mark totals and timings.
               </p>
             </div>
           </div>
@@ -76,7 +78,7 @@ export const FullPaperPresetsModal: React.FC<FullPaperPresetsModalProps> = ({
             type="button"
             onClick={onClose}
             aria-label="Close exam presets modal"
-            className="p-1.5 rounded-lg text-[var(--ink-muted)] hover:text-[var(--ink-primary)] hover:bg-[var(--bg-inset)] transition-colors"
+            className="p-1.5 rounded-md text-[var(--ink-muted)] hover:text-[var(--ink-primary)] hover:bg-[var(--bg-subtle)] transition-colors"
           >
             <X className="w-4 h-4" />
           </button>
@@ -130,12 +132,12 @@ export const FullPaperPresetsModal: React.FC<FullPaperPresetsModalProps> = ({
         </div>
 
         {/* Modal Footer Note */}
-        <div className="pt-3 border-t border-[var(--border-hairline)] flex items-center justify-between text-xs text-[var(--ink-muted)]">
-          <span>Randomizes authentic questions while preserving syllabus topic distribution.</span>
+        <div className="pt-3 border-t border-[var(--border-hairline)] flex items-center justify-between gap-3 text-xs text-[var(--ink-muted)]">
+          <span>Picks random past paper questions matching the syllabus topic balance.</span>
           <button
             type="button"
             onClick={onClose}
-            className="px-3 py-1.5 rounded-md bg-[var(--bg-inset)] border border-[var(--border-hairline)] text-[var(--ink-primary)] hover:bg-[var(--bg-subtle)] text-xs font-semibold transition-colors"
+            className="px-3 py-1.5 rounded-md border border-[var(--border-hairline)] bg-[var(--bg-inset)] text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] hover:border-[var(--border-strong)] text-xs font-medium transition-colors"
           >
             Close
           </button>

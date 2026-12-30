@@ -50,6 +50,8 @@ export const MockSittingModal: React.FC<MockSittingModalProps> = ({
   const [isExamSubmitted, setIsExamSubmitted] = useState<boolean>(false);
   const [isFullscreen, setIsFullscreen] = useState<boolean>(false);
   const [showSubmitConfirm, setShowSubmitConfirm] = useState<boolean>(false);
+  const [showExitConfirm, setShowExitConfirm] = useState<boolean>(false);
+  const [showResultBanner, setShowResultBanner] = useState<boolean>(false);
 
   // Live Countdown Timer State
   const initialSeconds = Math.max(60, durationMinutes * 60);
@@ -72,6 +74,8 @@ export const MockSittingModal: React.FC<MockSittingModalProps> = ({
       setIsExamSubmitted(false);
       setShowMarkSchemeInPractice(false);
       setShowSubmitConfirm(false);
+      setShowExitConfirm(false);
+      setShowResultBanner(false);
       setLocalAnswers({ ...userAnswers });
     }
   }, [isOpen, durationMinutes]);
@@ -85,6 +89,7 @@ export const MockSittingModal: React.FC<MockSittingModalProps> = ({
         if (prev <= 1) {
           clearInterval(interval);
           setIsExamSubmitted(true);
+          setShowResultBanner(true);
           return 0;
         }
         return prev - 1;
@@ -94,30 +99,44 @@ export const MockSittingModal: React.FC<MockSittingModalProps> = ({
     return () => clearInterval(interval);
   }, [isOpen, isTimerRunning, isExamSubmitted]);
 
+  // Sync fullscreen state with browser events
+  useEffect(() => {
+    const handleFullscreenChange = () => {
+      setIsFullscreen(Boolean(document.fullscreenElement));
+    };
+    document.addEventListener('fullscreenchange', handleFullscreenChange);
+    return () => document.removeEventListener('fullscreenchange', handleFullscreenChange);
+  }, []);
+
   // Escape Key Confirmation Protection
   useEffect(() => {
     if (!isOpen) return;
 
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
+        if (document.fullscreenElement) {
+          return;
+        }
         e.preventDefault();
         if (showSubmitConfirm) {
           setShowSubmitConfirm(false);
           return;
         }
-        if (
-          window.confirm(
-            'Are you sure you want to exit your mock exam? Your progress will be lost.'
-          )
-        ) {
+        if (showExitConfirm) {
+          setShowExitConfirm(false);
+          return;
+        }
+        if (isExamSubmitted) {
           onClose();
+        } else {
+          setShowExitConfirm(true);
         }
       }
     };
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [isOpen, showSubmitConfirm, onClose]);
+  }, [isOpen, showSubmitConfirm, showExitConfirm, isExamSubmitted, onClose]);
 
   if (!isOpen || questions.length === 0) return null;
 
@@ -170,18 +189,17 @@ export const MockSittingModal: React.FC<MockSittingModalProps> = ({
     setMcqAnswer(activeQuestion.id, choice);
 
     if (activeQuestion.correct_answer) {
-      if (activeQuestion.correct_answer === choice) {
-        setQuestionStatus(activeQuestion.id, 'mastered');
-        setStudentScores((prev) => ({ ...prev, [activeQuestion.id]: activeQuestion.marks || 1 }));
-      } else {
-        setQuestionStatus(activeQuestion.id, 'review');
-        setStudentScores((prev) => ({ ...prev, [activeQuestion.id]: 0 }));
+      const isCorrect = activeQuestion.correct_answer === choice;
+      if (sittingMode === 'practice') {
+        setQuestionStatus(activeQuestion.id, isCorrect ? 'mastered' : 'review');
       }
+      setStudentScores((prev) => ({ ...prev, [activeQuestion.id]: isCorrect ? (activeQuestion.marks || 1) : 0 }));
     }
   };
 
   const handleFinalSubmit = () => {
     setIsExamSubmitted(true);
+    setShowResultBanner(true);
     setIsTimerRunning(false);
     setShowSubmitConfirm(false);
     // Grade MCQs automatically
@@ -204,13 +222,13 @@ export const MockSittingModal: React.FC<MockSittingModalProps> = ({
   const calcGrade = (score: number, max: number) => {
     if (max <= 0) return 'Ungraded';
     const pct = (score / max) * 100;
-    if (pct >= 85) return 'A* (Outstanding)';
-    if (pct >= 75) return 'A (Excellent)';
-    if (pct >= 65) return 'B (Good)';
-    if (pct >= 55) return 'C (Pass)';
-    if (pct >= 45) return 'D';
-    if (pct >= 35) return 'E';
-    return 'U (Ungraded)';
+    if (pct >= 85) return 'Grade A*';
+    if (pct >= 75) return 'Grade A';
+    if (pct >= 65) return 'Grade B';
+    if (pct >= 55) return 'Grade C';
+    if (pct >= 45) return 'Grade D';
+    if (pct >= 35) return 'Grade E';
+    return 'Grade U';
   };
 
   const subjectCode = subjectSlugToCode(subject);
@@ -228,59 +246,56 @@ export const MockSittingModal: React.FC<MockSittingModalProps> = ({
       className="fixed inset-0 z-[70] flex flex-col bg-[var(--bg-paper)] text-[var(--ink-primary)] select-none overflow-hidden"
     >
       {/* Top Examination HUD Header */}
-      <header className="h-14 px-4 bg-[var(--bg-surface)] border-b border-[var(--border-hairline)] flex items-center justify-between shrink-0 gap-3 z-20">
-        {/* Left: Title & Cambridge Badge */}
-        <div className="flex items-center gap-2.5 overflow-hidden">
-          <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-[var(--bg-inset)] border border-[var(--border-hairline)]">
-            <span className={`w-2 h-2 rounded-[2px] ${subjectTheme.swatchClass}`} />
-            <span className="text-[11px] font-bold uppercase tracking-wider text-[var(--ink-primary)]">
-              Mock Exam Room
-            </span>
-          </div>
-
-          <h2 className="font-editorial text-sm sm:text-base font-semibold text-[var(--ink-primary)] truncate max-w-xs md:max-w-md">
+      <header className="min-h-14 px-2.5 sm:px-4 py-1.5 bg-[var(--bg-surface)] border-b border-[var(--border-hairline)] flex flex-wrap sm:flex-nowrap items-center justify-between shrink-0 gap-2 sm:gap-3 z-20">
+        {/* Left: Title & Calculator Tag */}
+        <div className="flex items-center gap-2 min-w-0 overflow-hidden flex-1 sm:flex-initial">
+          <h2 className="font-editorial text-sm sm:text-base font-semibold text-[var(--ink-primary)] truncate min-w-0 max-w-[180px] sm:max-w-xs md:max-w-md">
             {title}
           </h2>
 
-          {isNonCalc ? (
-            <span className="hidden sm:inline-flex text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-rose-50 dark:bg-rose-500/20 text-rose-700 dark:text-rose-300 border border-rose-200 dark:border-rose-500/30">
-              Non-Calculator
-            </span>
-          ) : (
-            <span className="hidden sm:inline-flex text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-[#F0FDF4] dark:bg-emerald-500/20 text-[#15803D] dark:text-[#4ADE80] border border-[#BBF7D0] dark:border-emerald-500/30">
-              Calculator Allowed
-            </span>
+          {subjectSlug === 'mathematics' && (
+            isNonCalc ? (
+              <span className="hidden sm:inline-flex text-[10px] font-mono font-semibold px-2 py-0.5 rounded bg-rose-50 dark:bg-rose-500/20 text-rose-700 dark:text-rose-300 border border-rose-200 dark:border-rose-500/30 shrink-0">
+                Non-Calc
+              </span>
+            ) : (
+              <span className="hidden sm:inline-flex text-[10px] font-mono font-semibold px-2 py-0.5 rounded bg-[#F0FDF4] dark:bg-emerald-500/20 text-[#15803D] dark:text-[#4ADE80] border border-[#BBF7D0] dark:border-emerald-500/30 shrink-0">
+                Calc
+              </span>
+            )
           )}
         </div>
 
         {/* Center: Live Timer & Mode Segmented Control */}
-        <div className="flex items-center gap-3 shrink-0">
+        <div className="flex items-center gap-1.5 sm:gap-3 shrink-0">
           {!isExamSubmitted && (
-            <div className="hidden md:flex items-center bg-[var(--bg-inset)] p-0.5 rounded-lg border border-[var(--border-hairline)] text-xs">
+            <div className="flex items-center bg-[var(--bg-inset)] p-0.5 rounded-md border border-[var(--border-hairline)] text-xs">
               <button
                 type="button"
                 onClick={() => {
                   setSittingMode('test');
                   setShowMarkSchemeInPractice(false);
                 }}
-                className={`px-2.5 py-1 rounded-md transition-colors font-semibold ${
+                className={`px-2 sm:px-2.5 py-1 rounded transition-colors font-semibold ${
                   sittingMode === 'test'
                     ? 'bg-[var(--action-primary-bg)] text-[var(--action-primary-fg)]'
                     : 'text-[var(--ink-muted)] hover:text-[var(--ink-primary)]'
                 }`}
               >
-                Test Mode
+                <span>Test</span>
+                <span className="hidden sm:inline"> Mode</span>
               </button>
               <button
                 type="button"
                 onClick={() => setSittingMode('practice')}
-                className={`px-2.5 py-1 rounded-md transition-colors font-semibold ${
+                className={`px-2 sm:px-2.5 py-1 rounded transition-colors font-semibold ${
                   sittingMode === 'practice'
                     ? 'bg-[var(--action-primary-bg)] text-[var(--action-primary-fg)]'
                     : 'text-[var(--ink-muted)] hover:text-[var(--ink-primary)]'
                 }`}
               >
-                Practice Mode
+                <span>Practice</span>
+                <span className="hidden sm:inline"> Mode</span>
               </button>
             </div>
           )}
@@ -352,8 +367,9 @@ export const MockSittingModal: React.FC<MockSittingModalProps> = ({
           const isFlagged = flaggedQuestions.has(q.id);
           const hasAnswer = Boolean(localAnswers[q.id]);
           const status = questionStatuses[q.id];
-          const isGradedMaster = status === 'mastered';
-          const isGradedReview = status === 'review';
+          const showGrading = isExamSubmitted || sittingMode === 'practice';
+          const isGradedMaster = showGrading && status === 'mastered';
+          const isGradedReview = showGrading && status === 'review';
 
           let indicatorColor = 'bg-[var(--border-strong)]';
           if (isGradedMaster) indicatorColor = 'bg-[#15803D] dark:bg-[#4ADE80]';
@@ -384,8 +400,8 @@ export const MockSittingModal: React.FC<MockSittingModalProps> = ({
       </nav>
 
       {/* Main Examination Question Viewing Workspace */}
-      <div className="flex-1 flex flex-col md:flex-row overflow-hidden relative">
-        <div className="flex-1 flex flex-col h-full overflow-hidden border-r border-[var(--border-hairline)]">
+      <div className="flex-1 min-h-0 min-w-0 flex flex-col xl:flex-row overflow-y-auto xl:overflow-hidden relative">
+        <div className="flex-1 min-w-0 min-h-[420px] xl:min-h-0 flex flex-col xl:h-full overflow-hidden border-b xl:border-b-0 xl:border-r border-[var(--border-hairline)]">
           {/* Question Meta Bar */}
           <div className="h-11 px-4 bg-[var(--bg-surface)] border-b border-[var(--border-hairline)] flex items-center justify-between shrink-0 text-xs">
             <div className="flex items-center gap-2">
@@ -439,8 +455,8 @@ export const MockSittingModal: React.FC<MockSittingModalProps> = ({
               badgeText={`${activeQuestion.marks}m`}
               badgeColor={subjectTheme.badgeColor}
               activeSubject={subjectSlug}
-              placeholderTitle="Question Image Not Available"
-              placeholderMessage="Could not load this question image asset."
+              placeholderTitle="Question image unavailable"
+              placeholderMessage="Couldn't load this question image."
               enableAnnotation={true}
               questionId={activeQuestion.id}
             />
@@ -483,7 +499,7 @@ export const MockSittingModal: React.FC<MockSittingModalProps> = ({
 
               {activeQuestion.correct_answer && (sittingMode === 'practice' || isExamSubmitted) && (
                 <div className="text-xs font-mono font-bold text-[#15803D] dark:text-[#4ADE80]">
-                  Official Answer: [ {activeQuestion.correct_answer} ]
+                  Answer: {activeQuestion.correct_answer}
                 </div>
               )}
             </div>
@@ -492,16 +508,18 @@ export const MockSittingModal: React.FC<MockSittingModalProps> = ({
 
         {/* Right: Companion Mark Scheme */}
         {(showMarkSchemeInPractice || isExamSubmitted) && (
-          <div className="flex-1 flex flex-col h-full overflow-hidden bg-[var(--bg-paper)] border-l border-[var(--border-hairline)]">
+          <div className="flex-1 min-w-0 min-h-[420px] xl:min-h-0 flex flex-col xl:h-full overflow-hidden bg-[var(--bg-paper)] xl:border-l border-[var(--border-hairline)]">
             <div className="h-11 px-4 bg-[var(--bg-surface)] border-b border-[var(--border-hairline)] flex items-center justify-between shrink-0 text-xs">
               <span className="font-bold text-[#15803D] dark:text-[#4ADE80] font-mono flex items-center gap-1.5">
                 <CheckCircle2 className="w-4 h-4" />
-                Official Mark Scheme: Q{qNumDisplay}
+                Mark Scheme · Q{qNumDisplay}
               </span>
 
               <div className="flex items-center gap-1">
                 <span className="text-[var(--ink-muted)] text-[11px] mr-1">Grade:</span>
-                {[0, Math.ceil((activeQuestion.marks || 1) / 2), activeQuestion.marks || 1].map((pts) => {
+                {Array.from(
+                  new Set([0, Math.ceil((activeQuestion.marks || 1) / 2), activeQuestion.marks || 1])
+                ).map((pts) => {
                   const isAwarded = studentScores[activeQuestion.id] === pts;
                   return (
                     <button
@@ -547,8 +565,8 @@ export const MockSittingModal: React.FC<MockSittingModalProps> = ({
                   badgeText="Answers"
                   badgeColor="emerald"
                   activeSubject={subjectSlug}
-                  placeholderTitle="Mark Scheme Image"
-                  placeholderMessage="Official mark scheme slice not indexed for this question."
+                  placeholderTitle="Mark scheme unavailable"
+                  placeholderMessage="The mark scheme isn't available for this question."
                 />
               )}
             </div>
@@ -652,29 +670,87 @@ export const MockSittingModal: React.FC<MockSittingModalProps> = ({
         </div>
       )}
 
-      {/* Post-Exam Final Grade Report Overlay */}
-      {isExamSubmitted && !showMarkSchemeInPractice && currentIndex === 0 && (
+      {/* Exit Confirmation Modal */}
+      {showExitConfirm && (
         <div
-          className="absolute top-16 right-6 z-30 w-72 rounded-lg bg-[var(--bg-surface)] border border-[#BBF7D0] dark:border-emerald-500/35 p-4"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Exit Mock Exam Confirmation"
+          className="fixed inset-0 z-[85] flex items-center justify-center p-4 bg-slate-950/50"
+          onClick={() => setShowExitConfirm(false)}
+        >
+          <div
+            className="w-full max-w-md bg-[var(--bg-surface)] border border-[var(--border-hairline)] rounded-lg p-6 space-y-4"
+            style={{ boxShadow: 'var(--shadow-popover)' }}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center gap-3">
+              <div className="w-10 h-10 rounded-md bg-rose-50 dark:bg-rose-950/30 border border-rose-300 dark:border-rose-700/60 flex items-center justify-center text-rose-700 dark:text-rose-300">
+                <HelpCircle className="w-5 h-5" />
+              </div>
+              <div>
+                <h3 className="font-editorial text-base font-semibold text-[var(--ink-primary)]">
+                  Exit Mock Exam Room?
+                </h3>
+                <p className="text-xs text-[var(--ink-muted)] mt-0.5">
+                  Your current timer and unsubmitted exam session will end.
+                </p>
+              </div>
+            </div>
+
+            <div className="flex items-center justify-end gap-2 pt-2">
+              <button
+                type="button"
+                onClick={() => setShowExitConfirm(false)}
+                className="px-4 py-2 rounded-md bg-[var(--bg-inset)] hover:bg-[var(--bg-subtle)] border border-[var(--border-hairline)] text-[var(--ink-secondary)] font-semibold text-xs transition-colors"
+              >
+                Keep Working
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setShowExitConfirm(false);
+                  onClose();
+                }}
+                className="px-5 py-2 rounded-md bg-rose-600 hover:bg-rose-700 text-white font-semibold text-xs transition-colors"
+              >
+                Exit Exam Room
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Post-Exam Final Grade Report Overlay (dismissible) */}
+      {isExamSubmitted && showResultBanner && (
+        <div
+          className="absolute top-16 right-4 sm:right-6 z-30 w-72 rounded-lg bg-[var(--bg-surface)] border border-[#BBF7D0] dark:border-emerald-500/35 p-4"
           style={{ boxShadow: 'var(--shadow-popover)' }}
         >
           <div className="flex items-center justify-between pb-2 border-b border-[var(--border-hairline)]">
             <span className="text-xs font-bold text-[#15803D] dark:text-[#4ADE80] flex items-center gap-1.5">
               <Award className="w-4 h-4" />
-              Official Mock Result
+              Mock Result
             </span>
-            <span className="text-[10px] font-mono text-[var(--ink-muted)]">Graded</span>
+            <button
+              type="button"
+              onClick={() => setShowResultBanner(false)}
+              aria-label="Dismiss result summary"
+              className="p-0.5 rounded text-[var(--ink-muted)] hover:text-[var(--ink-primary)] hover:bg-[var(--bg-subtle)] transition-colors"
+            >
+              <X className="w-3.5 h-3.5" />
+            </button>
           </div>
           <div className="py-3 text-center">
             <div className="text-2xl font-bold text-[var(--ink-primary)] font-mono tabular-nums">
               {earnedMarks} / {totalMarks}
             </div>
             <div className="text-xs font-semibold text-[#15803D] dark:text-[#4ADE80] mt-0.5">
-              {calcGrade(earnedMarks, totalMarks)}
+              {calcGrade(earnedMarks, totalMarks)} ({Math.round((earnedMarks / (totalMarks || 1)) * 100)}%)
             </div>
           </div>
           <p className="text-[11px] text-[var(--ink-muted)] text-center leading-snug">
-            Review your answers using the companion Mark Schemes.
+            Review each question alongside its mark scheme and self-grade written answers.
           </p>
         </div>
       )}

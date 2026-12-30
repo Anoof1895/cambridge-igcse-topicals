@@ -1188,8 +1188,8 @@ export const ImageCanvas: React.FC<ImageCanvasProps> = ({
   return (
     <div className="flex-1 flex flex-col h-full w-full min-h-[300px] bg-[var(--bg-inset)] overflow-hidden transition-colors">
       {/* Canvas Header */}
-      <div className="h-10 px-2 sm:px-2.5 border-b border-[var(--border-hairline)] bg-[var(--bg-surface)] flex items-center justify-between gap-1.5 shrink-0 select-none">
-        <div className="flex items-center gap-1.5 min-w-0 flex-1 overflow-hidden flex-nowrap">
+      <div className="min-h-[40px] px-2 sm:px-2.5 py-1 border-b border-[var(--border-hairline)] bg-[var(--bg-surface)] flex flex-nowrap items-center justify-between gap-1.5 shrink-0 select-none overflow-x-auto no-scrollbar">
+        <div className="flex items-center gap-1.5 min-w-0 shrink-0">
           <span className="text-xs font-semibold text-[var(--ink-primary)] whitespace-nowrap shrink-0">{title}</span>
           {badgeText && (
             <span className={`text-[10px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded border shrink-0 font-mono tabular-nums whitespace-nowrap ${getBadgeClass()}`}>
@@ -1201,13 +1201,14 @@ export const ImageCanvas: React.FC<ImageCanvasProps> = ({
 
         {/* Annotate, Dark Paper (Dark Mode only), Zoom & Lightbox Controls */}
         {src && !hasError && (
-          <div className="flex items-center gap-0.5 bg-[var(--bg-inset)] rounded-lg p-0.5 border border-[var(--border-hairline)] shrink-0">
+          <div className="flex items-center gap-0.5 bg-[var(--bg-inset)] rounded-lg p-0.5 border border-[var(--border-hairline)] shrink-0 ml-auto">
             {enableAnnotation && (
               <>
                 <button
                   type="button"
                   onClick={toggleAnnotating}
                   aria-pressed={isAnnotating}
+                  aria-label={isAnnotating ? 'Turn off annotation overlay' : 'Annotate image'}
                   title={isAnnotating ? 'Turn off annotation overlay' : 'Draw / annotate on question'}
                   className={`flex items-center gap-1 px-1.5 py-1 rounded text-[11px] font-medium transition-colors whitespace-nowrap ${
                     isAnnotating
@@ -1228,6 +1229,7 @@ export const ImageCanvas: React.FC<ImageCanvasProps> = ({
                   type="button"
                   onClick={toggleDarkPaper}
                   aria-pressed={darkPaper}
+                  aria-label={darkPaper ? 'Turn off Dark Paper scan inversion' : 'Turn on Dark Paper scan inversion'}
                   title={darkPaper ? 'Dark Paper ON (click for white exam sheet)' : 'Dark Paper OFF (click to invert exam scan for dark reading)'}
                   className={`flex items-center gap-1 px-1.5 py-1 rounded text-[11px] font-medium transition-colors whitespace-nowrap ${
                     darkPaper
@@ -1236,7 +1238,7 @@ export const ImageCanvas: React.FC<ImageCanvasProps> = ({
                   }`}
                 >
                   <Contrast className="w-3.5 h-3.5 shrink-0" />
-                  <span className="hidden sm:inline">Dark Paper</span>
+                  <span className="hidden 2xl:inline">Dark Paper</span>
                 </button>
                 <div className="w-px h-3.5 bg-[var(--border-hairline)]" />
               </>
@@ -1245,6 +1247,7 @@ export const ImageCanvas: React.FC<ImageCanvasProps> = ({
             <button
               type="button"
               onClick={handleZoomOut}
+              aria-label="Zoom out"
               title="Zoom out"
               className="p-1 rounded hover:bg-[var(--bg-subtle)] text-[var(--ink-muted)] hover:text-[var(--ink-primary)] transition-colors"
             >
@@ -1256,6 +1259,7 @@ export const ImageCanvas: React.FC<ImageCanvasProps> = ({
             <button
               type="button"
               onClick={handleZoomIn}
+              aria-label="Zoom in"
               title="Zoom in"
               className="p-1 rounded hover:bg-[var(--bg-subtle)] text-[var(--ink-muted)] hover:text-[var(--ink-primary)] transition-colors"
             >
@@ -1265,6 +1269,7 @@ export const ImageCanvas: React.FC<ImageCanvasProps> = ({
             <button
               type="button"
               onClick={handleResetZoom}
+              aria-label="Reset zoom to 100%"
               title="Reset Zoom"
               className="p-1 rounded hover:bg-[var(--bg-subtle)] text-[var(--ink-muted)] hover:text-[var(--ink-primary)] transition-colors"
             >
@@ -1274,7 +1279,8 @@ export const ImageCanvas: React.FC<ImageCanvasProps> = ({
             <button
               type="button"
               onClick={openLightbox}
-              title="Full-screen Lightbox (inspect intricate mechanisms & graphs)"
+              aria-label="Open full-screen view"
+              title="Full screen"
               className="p-1 rounded hover:bg-[var(--bg-subtle)] transition-colors"
               style={{ color: 'var(--subject-accent)' }}
             >
@@ -1316,12 +1322,12 @@ export const ImageCanvas: React.FC<ImageCanvasProps> = ({
                 className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-md text-xs font-semibold bg-[var(--action-primary-bg)] hover:bg-[var(--action-primary-hover)] text-[var(--action-primary-fg)] transition-colors"
               >
                 <RotateCcw className="w-3.5 h-3.5" />
-                <span>Retry Loading Asset</span>
+                <span>Try again</span>
               </button>
             )}
           </div>
         ) : (
-          <div className="relative z-10 flex flex-col justify-start items-center pt-1 pb-10 w-full max-w-full">
+          <div className="relative z-10 flex flex-col justify-start items-center pt-1 pb-16 sm:pb-20 w-full max-w-full">
 
             <div
               className="flex justify-center w-full max-w-full"

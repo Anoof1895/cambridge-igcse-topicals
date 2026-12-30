@@ -365,8 +365,8 @@ export const SplitViewer: React.FC<SplitViewerProps> = ({
             {meta?.paperLabel ? `${meta.paperLabel} · ${meta.seriesTag} · Q${qNumDisplay}` : `Q${qNumDisplay}`}
           </span>
 
-          {/* Calculator Pill */}
-          {meta && (
+          {/* Calculator Pill (Mathematics 0580 only) */}
+          {isMath && meta && (
             <span
               className={`px-2 py-0.5 rounded text-[10.5px] font-mono font-semibold border shrink-0 transition-colors ${
                 meta.isNonCalc
@@ -381,7 +381,7 @@ export const SplitViewer: React.FC<SplitViewerProps> = ({
 
           {/* Tier Badge */}
           {meta?.tier && (
-            <span className="hidden sm:inline-flex px-1.5 py-0.5 rounded text-[10px] font-semibold uppercase tracking-wider bg-[var(--bg-inset)] text-[var(--ink-secondary)] border border-[var(--border-hairline)] shrink-0 capitalize">
+            <span className="hidden sm:inline-flex px-1.5 py-0.5 rounded text-[10px] font-semibold bg-[var(--bg-inset)] text-[var(--ink-secondary)] border border-[var(--border-hairline)] shrink-0 capitalize">
               {meta.tier}
             </span>
           )}
@@ -417,11 +417,8 @@ export const SplitViewer: React.FC<SplitViewerProps> = ({
 
           {/* MCQ Answer Key Badge in Header - only shown once revealed (anti-spoiler) */}
           {isMcq && mcqAnswer && isMcqAnswerRevealed && (
-            <span className={`${mobileTab === 'ms' || isMcqAnsweredCorrectly ? 'inline-flex' : 'hidden md:inline-flex'} items-center gap-1 px-1.5 py-0.5 rounded bg-emerald-50 dark:bg-emerald-500/20 border border-emerald-200 dark:border-emerald-500/40 text-emerald-700 dark:text-emerald-300 text-xs font-bold shrink-0`}>
-              <span className="text-[9px] uppercase tracking-wider text-emerald-700 dark:text-emerald-400">Key:</span>
-              <span className="font-mono text-white bg-emerald-700 dark:bg-emerald-600 px-1 py-0.5 rounded text-[10px] font-bold">
-                [{normalizedKey}]
-              </span>
+            <span className={`${mobileTab === 'ms' || isMcqAnsweredCorrectly ? 'inline-flex' : 'hidden md:inline-flex'} items-center gap-1 px-1.5 py-0.5 rounded bg-emerald-50 dark:bg-emerald-500/20 border border-emerald-200 dark:border-emerald-500/40 text-emerald-700 dark:text-emerald-300 text-[11px] font-semibold font-mono shrink-0`}>
+              Key {normalizedKey}
             </span>
           )}
 
@@ -468,6 +465,7 @@ export const SplitViewer: React.FC<SplitViewerProps> = ({
           <button
             type="button"
             onClick={onToggleBookmark}
+            aria-label={isBookmarked ? 'Remove bookmark' : 'Bookmark question'}
             title={isBookmarked ? 'Remove bookmark [B]' : 'Bookmark question [B]'}
             className={`p-1.5 rounded border transition-colors ${
               isBookmarked
@@ -482,9 +480,11 @@ export const SplitViewer: React.FC<SplitViewerProps> = ({
 
           <div className="hidden sm:flex items-center gap-0.5 shrink-0 bg-[var(--bg-inset)] p-0.5 rounded border border-[var(--border-hairline)] whitespace-nowrap min-w-[80px]">
             <button
+              type="button"
               onClick={onPrevQuestion}
               disabled={!hasPrev}
-              title="Previous Question [ArrowLeft or []"
+              aria-label="Previous question"
+              title="Previous Question (Left Arrow or K)"
               className="w-6 h-6 flex items-center justify-center rounded hover:bg-[var(--bg-subtle)] text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] disabled:opacity-25 disabled:pointer-events-none transition-colors"
             >
               <ChevronLeft className="w-3.5 h-3.5" />
@@ -495,9 +495,11 @@ export const SplitViewer: React.FC<SplitViewerProps> = ({
             </span>
 
             <button
+              type="button"
               onClick={onNextQuestion}
               disabled={!hasNext}
-              title="Next Question [ArrowRight or ]]"
+              aria-label="Next question"
+              title="Next Question (Right Arrow or J)"
               className="w-6 h-6 flex items-center justify-center rounded hover:bg-[var(--bg-subtle)] text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] disabled:opacity-25 disabled:pointer-events-none transition-colors"
             >
               <ChevronRight className="w-3.5 h-3.5" />
@@ -507,12 +509,22 @@ export const SplitViewer: React.FC<SplitViewerProps> = ({
       </div>
 
       {/* MAIN CANVAS AREA */}
-      <div className="flex-1 h-full min-h-0 w-full flex flex-col md:flex-row overflow-hidden relative pb-16 md:pb-0">
+      <div
+        className={`flex-1 min-h-0 min-w-0 flex flex-col xl:flex-row relative pb-16 md:pb-0 ${
+          viewMode === 'split'
+            ? 'md:overflow-y-auto xl:overflow-hidden overflow-hidden'
+            : 'overflow-hidden'
+        }`}
+      >
         {/* Question Canvas */}
         <div
-          className={`flex-1 h-full min-h-0 w-full max-w-full overflow-y-auto overflow-x-hidden p-0 sm:p-3 md:p-4 flex flex-col items-center ${
-            mobileTab === 'question' ? 'flex' : 'hidden'
-          } ${viewMode === 'ms-only' ? 'md:hidden' : 'md:flex'}`}
+          className={`flex-1 flex-col min-w-0 w-full overflow-hidden ${
+            viewMode === 'split'
+              ? 'h-full md:min-h-[420px] xl:min-h-0 xl:h-full md:border-b xl:border-b-0 border-[var(--border-hairline)]'
+              : 'h-full'
+          } ${mobileTab === 'question' ? 'flex' : 'hidden'} ${
+            viewMode === 'ms-only' ? 'md:hidden' : 'md:flex'
+          }`}
         >
           <ImageCanvas
             src={questionImagePath}
@@ -520,8 +532,8 @@ export const SplitViewer: React.FC<SplitViewerProps> = ({
             badgeText={`${question.marks ?? question.total_marks ?? 1} ${(question.marks ?? question.total_marks ?? 1) === 1 ? 'Mark' : 'Marks'}`}
             badgeColor={subjectTheme.badgeColor}
             activeSubject={activeSubject}
-            placeholderTitle="Question Image Not Available"
-            placeholderMessage="Could not load the question image asset."
+            placeholderTitle="Question image unavailable"
+            placeholderMessage="Couldn't load this question image."
             enableAnnotation={true}
             questionId={question.id}
             paperCitation={meta?.paperLabel ? `${meta.paperLabel} · ${meta.seriesTag} · Q${displayQNum}` : undefined}
@@ -613,17 +625,17 @@ export const SplitViewer: React.FC<SplitViewerProps> = ({
                       {isMcqAnsweredCorrectly ? (
                         <>
                           <CheckCircle2 className="w-4 h-4 text-[#15803D] dark:text-emerald-400 shrink-0" />
-                          <span>Correct. Option [{normalizedKey}] is the right answer.</span>
+                          <span>Correct — answer is {normalizedKey}.</span>
                         </>
                       ) : isMarkSchemeVisible ? (
                         <>
                           <X className="w-4 h-4 text-rose-600 dark:text-rose-400 shrink-0" />
-                          <span>Incorrect. Option [{normalizedKey}] is the correct answer.</span>
+                          <span>Incorrect — answer is {normalizedKey}.</span>
                         </>
                       ) : (
                         <>
                           <X className="w-4 h-4 text-rose-600 dark:text-rose-400 shrink-0" />
-                          <span>Incorrect{mcqAttempts > 0 ? ` (Attempt ${mcqAttempts})` : ''} — try another option or reveal the answer.</span>
+                          <span>Incorrect{mcqAttempts > 0 ? ` (attempt ${mcqAttempts})` : ''} — try another option or check the mark scheme.</span>
                         </>
                       )}
                     </div>
@@ -651,16 +663,20 @@ export const SplitViewer: React.FC<SplitViewerProps> = ({
         {/* Hairline Split Divider (visible in side-by-side split mode) */}
         {viewMode === 'split' && (
           <div
-            className="hidden md:block w-px bg-[var(--border-hairline)] shrink-0 select-none"
+            className="hidden xl:block w-px bg-[var(--border-hairline)] shrink-0 select-none"
             aria-hidden="true"
           />
         )}
 
         {/* Mark Scheme Canvas */}
         <div
-          className={`flex-1 h-full min-h-0 w-full max-w-full overflow-y-auto overflow-x-hidden p-0 sm:p-3 md:p-4 flex flex-col items-center ${
-            mobileTab === 'ms' ? 'flex' : 'hidden'
-          } ${viewMode === 'question-only' ? 'md:hidden' : 'md:flex'}`}
+          className={`flex-1 flex-col min-w-0 w-full overflow-hidden ${
+            viewMode === 'split'
+              ? 'h-full md:min-h-[420px] xl:min-h-0 xl:h-full'
+              : 'h-full min-h-[300px]'
+          } ${mobileTab === 'ms' ? 'flex' : 'hidden'} ${
+            viewMode === 'question-only' ? 'md:hidden' : 'md:flex'
+          }`}
         >
           {showNativeMcqKey && validMcqKey ? (
             <McqMarkSchemeCard
@@ -681,15 +697,15 @@ export const SplitViewer: React.FC<SplitViewerProps> = ({
             title="Mark Scheme"
             badgeText={
               mcqAnswer
-                ? `KEY: [${mcqAnswer.toUpperCase()}]`
+                ? `Answer: ${mcqAnswer.toUpperCase()}`
                 : qType === 'mcq'
                 ? 'MCQ Key'
-                : 'Answers'
+                : undefined
             }
             badgeColor="emerald"
             activeSubject={activeSubject}
-            placeholderTitle="Mark Scheme Pending"
-            placeholderMessage="This question's mark scheme row is either still processing or was not included in the sample pages."
+            placeholderTitle="Mark scheme unavailable"
+            placeholderMessage="The mark scheme isn't available for this question."
             enableAnnotation={true}
             questionId={`${question.id}-ms`}
             paperCitation={meta?.paperLabel ? `${meta.paperLabel} · ${meta.seriesTag} · Q${displayQNum}` : undefined}
@@ -763,7 +779,7 @@ export const SplitViewer: React.FC<SplitViewerProps> = ({
           type="button"
           onClick={onPrevQuestion}
           disabled={!hasPrev}
-          className="min-w-[52px] min-h-[40px] px-3 flex items-center justify-center gap-1 rounded-lg bg-[var(--bg-inset)] hover:bg-[var(--bg-subtle)] border border-[var(--border-hairline)] text-[var(--ink-secondary)] font-semibold text-xs disabled:opacity-25 disabled:pointer-events-none transition-colors"
+          className="min-w-[52px] min-h-[44px] px-3 flex items-center justify-center gap-1 rounded-lg bg-[var(--bg-inset)] hover:bg-[var(--bg-subtle)] border border-[var(--border-hairline)] text-[var(--ink-secondary)] font-semibold text-xs disabled:opacity-25 disabled:pointer-events-none transition-colors"
           title="Previous Question"
         >
           <ChevronLeft className="w-4 h-4" />
@@ -773,7 +789,7 @@ export const SplitViewer: React.FC<SplitViewerProps> = ({
         <button
           type="button"
           onClick={onOpenQuestionList}
-          className="flex-1 min-h-[40px] px-2 flex items-center justify-center gap-1.5 rounded-lg bg-[var(--bg-inset)] hover:bg-[var(--bg-subtle)] border border-[var(--border-hairline)] text-xs font-semibold text-[var(--ink-primary)] transition-colors"
+          className="flex-1 min-h-[44px] px-2 flex items-center justify-center gap-1.5 rounded-lg bg-[var(--bg-inset)] hover:bg-[var(--bg-subtle)] border border-[var(--border-hairline)] text-xs font-semibold text-[var(--ink-primary)] transition-colors"
           title="Open Question List"
         >
           <List className={`w-3.5 h-3.5 ${subjectUnitTextClass}`} />
@@ -787,7 +803,7 @@ export const SplitViewer: React.FC<SplitViewerProps> = ({
           onClick={() => {
             setMobileTab((prev) => (prev === 'question' ? 'ms' : 'question'));
           }}
-          className={`min-h-[40px] px-3 flex items-center justify-center gap-1.5 rounded-lg text-xs font-semibold transition-colors border ${
+          className={`min-h-[44px] px-3 flex items-center justify-center gap-1.5 rounded-lg text-xs font-semibold transition-colors border ${
             mobileTab === 'ms'
               ? 'bg-[var(--bg-inset)] text-[var(--ink-primary)] border-[var(--border-strong)]'
               : 'bg-[var(--action-primary-bg)] hover:bg-[var(--action-primary-hover)] text-[var(--action-primary-fg)] border-transparent'

@@ -19,7 +19,6 @@ import { SubtopicMultiSelect } from './SubtopicMultiSelect';
 import { FilterMultiSelect, FilterOption } from './FilterMultiSelect';
 import { SubtopicGroup } from '../constants/taxonomy';
 import { getQuestionSubject } from '../utils/questionClassification';
-import { useAuth } from '../context/AuthContext';
 import { getCanonicalSubjectTheme } from '../utils/subjectTheme';
 
 export type { SubtopicGroup };
@@ -55,7 +54,6 @@ export const TopBar: React.FC<TopBarProps> = ({
   const [isSecondaryPopoverOpen, setIsSecondaryPopoverOpen] = useState(false);
   const secondaryPopoverRef = useRef<HTMLDivElement>(null);
 
-  const { user, openAuthModal, signOut } = useAuth();
   const [searchInput, setSearchInput] = useState(filters.searchQuery);
 
   useEffect(() => {
@@ -253,7 +251,7 @@ export const TopBar: React.FC<TopBarProps> = ({
       <div
         role="region"
         aria-label="Question Filters"
-        className="relative z-30 flex flex-nowrap items-center justify-between gap-2 px-3 h-12 w-full min-w-0 shrink-0 bg-[var(--bg-surface)] border-b border-[var(--border-hairline)] overflow-visible select-none transition-colors"
+        className="relative z-30 flex flex-nowrap items-center justify-between gap-2 px-3 h-11 w-full min-w-0 shrink-0 bg-[var(--bg-surface)] border-b border-[var(--border-hairline)] overflow-visible select-none transition-colors"
       >
         {/* Left Wing: Title & Subject Badge */}
         <div className="flex-1 flex items-center justify-start min-w-0">
@@ -271,11 +269,25 @@ export const TopBar: React.FC<TopBarProps> = ({
             <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-[var(--ink-muted)] pointer-events-none" />
             <input
               type="text"
+              aria-label="Search topic or question number"
               value={searchInput}
               onChange={(e) => setSearchInput(e.target.value)}
               placeholder="Search topic or Q#..."
-              className="w-full h-8 pl-8 pr-2 text-xs bg-[var(--bg-inset)] focus:bg-[var(--bg-surface)] text-[var(--ink-primary)] placeholder-[var(--ink-caption)] rounded-lg border border-[var(--border-hairline)] focus:border-[var(--border-strong)] focus:outline-none transition-colors"
+              className="w-full h-8 pl-8 pr-7 text-xs bg-[var(--bg-inset)] focus:bg-[var(--bg-surface)] text-[var(--ink-primary)] placeholder-[var(--ink-caption)] rounded-lg border border-[var(--border-hairline)] focus:border-[var(--subject-accent)] focus:outline-none transition-colors"
             />
+            {searchInput && (
+              <button
+                type="button"
+                onClick={() => {
+                  setSearchInput('');
+                  onFilterChange({ searchQuery: '' });
+                }}
+                aria-label="Clear search"
+                className="absolute right-2 top-1/2 -translate-y-1/2 text-[var(--ink-muted)] hover:text-[var(--ink-primary)]"
+              >
+                <X className="w-3.5 h-3.5" />
+              </button>
+            )}
           </div>
 
           {/* Inline filter controls (Wide Desktop >= 1536px) */}
@@ -287,14 +299,14 @@ export const TopBar: React.FC<TopBarProps> = ({
               >
                 <button
                   type="button"
-                  onClick={() => onFilterChange({ syllabusEra: '2025-2027' })}
+                  onClick={() => onFilterChange({ syllabusEra: '2025-2028' })}
                   className={`h-7 px-2 rounded-md transition-colors text-xs whitespace-nowrap ${
                     currentSyllabusEra === '2025-2027' || currentSyllabusEra === '2025-2028'
                       ? activeSegBtnClass
                       : 'text-[var(--ink-muted)] hover:text-[var(--ink-primary)] font-medium'
                   }`}
                 >
-                  2025–2027
+                  2025–2028
                 </button>
                 <button
                   type="button"
@@ -756,40 +768,6 @@ export const TopBar: React.FC<TopBarProps> = ({
 
             {/* Drawer Body */}
             <div className="flex-1 overflow-y-auto p-4 space-y-4">
-              <div className="p-2.5 rounded-lg bg-[var(--bg-inset)] border border-[var(--border-hairline)]">
-                {user ? (
-                  <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-2 min-w-0">
-                      <div className="w-6 h-6 rounded bg-[var(--action-primary-bg)] text-[var(--action-primary-fg)] flex items-center justify-center text-[10px] font-bold shrink-0">
-                        {(user.email?.[0] || 'U').toUpperCase()}
-                      </div>
-                      <span className="text-xs text-[var(--ink-secondary)] truncate">{user.email}</span>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => signOut()}
-                      className="text-xs text-rose-600 hover:text-rose-700 dark:text-rose-400 font-semibold ml-2 shrink-0"
-                    >
-                      Sign Out
-                    </button>
-                  </div>
-                ) : (
-                  <div className="flex items-center justify-between">
-                    <span className="text-xs text-[var(--ink-muted)]">Sync progress &amp; bookmarks</span>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setIsMobileDrawerOpen(false);
-                        openAuthModal();
-                      }}
-                      className="px-2.5 py-1 rounded-md bg-[var(--action-primary-bg)] hover:bg-[var(--action-primary-hover)] text-[var(--action-primary-fg)] text-xs font-semibold shrink-0"
-                    >
-                      Sign In
-                    </button>
-                  </div>
-                )}
-              </div>
-
               <div>
                 <label className="text-[11px] font-bold uppercase tracking-wider text-[var(--ink-muted)] block mb-1.5">
                   Search Keywords
@@ -1024,7 +1002,7 @@ export const TopBar: React.FC<TopBarProps> = ({
               </div>
 
               <div className="p-3 rounded-lg bg-[var(--bg-inset)] border border-[var(--border-hairline)] flex items-center justify-between text-xs">
-                <span className="text-[var(--ink-muted)]">Matching Pool:</span>
+                <span className="text-[var(--ink-muted)]">Matching questions:</span>
                 <span className="font-mono tabular-nums font-semibold text-[var(--ink-primary)]">
                   <span className={`${subjectTheme.textClass} font-bold`}>{totalFiltered}</span> questions ·{' '}
                   <span className="font-bold">{totalMarks}</span> marks

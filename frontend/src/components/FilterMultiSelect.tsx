@@ -1,6 +1,5 @@
 import React, { useState, useRef, useEffect, useMemo } from 'react';
 import { Search, ChevronDown, Check, X } from 'lucide-react';
-import { handleSpotlightMove, handleSpotlightLeave } from '../utils/spotlight';
 
 export interface FilterOption {
   value: string;
@@ -39,18 +38,23 @@ export const FilterMultiSelect: React.FC<FilterMultiSelectProps> = ({
   const [search, setSearch] = useState('');
   const popoverRef = useRef<HTMLDivElement>(null);
 
-  // Close when clicking outside
+  // Close when clicking outside or pressing Escape
   useEffect(() => {
     const handleClickOutside = (e: MouseEvent) => {
       if (popoverRef.current && !popoverRef.current.contains(e.target as Node)) {
         setIsOpen(false);
       }
     };
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setIsOpen(false);
+    };
     if (isOpen) {
       document.addEventListener('mousedown', handleClickOutside);
+      window.addEventListener('keydown', handleKeyDown);
     }
     return () => {
       document.removeEventListener('mousedown', handleClickOutside);
+      window.removeEventListener('keydown', handleKeyDown);
     };
   }, [isOpen]);
 
@@ -87,8 +91,6 @@ export const FilterMultiSelect: React.FC<FilterMultiSelectProps> = ({
     <div className={`relative ${fullWidth ? 'w-full' : ''} ${className}`} ref={popoverRef}>
       {/* Trigger Control (sibling clear button avoids nested interactive buttons) */}
       <div
-        onPointerMove={handleSpotlightMove}
-        onPointerLeave={handleSpotlightLeave}
         className={`${
           fullWidth ? 'w-full' : ''
         } flex items-center justify-between gap-1 h-8 rounded-lg border text-xs font-medium transition-colors select-none whitespace-nowrap ${
@@ -100,6 +102,7 @@ export const FilterMultiSelect: React.FC<FilterMultiSelectProps> = ({
         <button
           type="button"
           title={`Filter by ${labelSingular}`}
+          aria-haspopup="listbox"
           aria-expanded={isOpen}
           onClick={() => setIsOpen((prev) => !prev)}
           className="flex items-center justify-between gap-1.5 px-2.5 h-full min-w-0 flex-1"
